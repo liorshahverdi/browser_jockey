@@ -248,7 +248,7 @@ Record → View waveform → Check levels → Re-record if needed
 
 ---
 
-**Full Documentation**: See [SEQUENCER_RECORDING_FIXES.md](SEQUENCER_RECORDING_FIXES.md)
+**Full Documentation**: See [SEQUENCER_RECORDING_FIXES.md](../bug-fixes/sequencer/SEQUENCER_RECORDING_FIXES.md)
 
 **Version**: 3.18  
 **Previous Version**: 3.17 (ADSR & Recording)  

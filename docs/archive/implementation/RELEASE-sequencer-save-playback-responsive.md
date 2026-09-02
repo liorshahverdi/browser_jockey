@@ -81,7 +81,7 @@ The BUG-022 visual demo markup was also aligned with the production Sequencer cl
 
 ### RED
 
-Added `scripts/verify_sequencer_responsive_layout.py`, a real-browser CDP regression check for Sequencer layout at desktop/tablet/mobile widths.
+Added `../../../scripts/verify_sequencer_responsive_layout.py`, a real-browser CDP regression check for Sequencer layout at desktop/tablet/mobile widths.
 
 Before the CSS fix, the test failed, for example:
 
@@ -120,11 +120,11 @@ Results: 40 passed / 0 failed / 1 skipped
 The screenshots below use the real BUG-022 visual demo page, which creates Sequencer clips/tracks, saves the project, wipes the visible timeline, and reloads it through `loadProject()`.
 
 ```text
-screenshots/sequencer-responsive-desktop.png
-screenshots/sequencer-responsive-tablet.png
-screenshots/sequencer-responsive-mobile.png
-screenshots/sequencer-release-save-load-ui-state.png
-screenshots/sequencer-release-project-picker-modal.png
+../../../screenshots/sequencer-responsive-desktop.png
+../../../screenshots/sequencer-responsive-tablet.png
+../../../screenshots/sequencer-responsive-mobile.png
+../../../screenshots/sequencer-release-save-load-ui-state.png
+../../../screenshots/sequencer-release-project-picker-modal.png
 ```
 
 The mobile screenshot shows controls wrapped into touch-friendly rows, Available Clips stacked above the timeline, and restored tracks/clips visible in the Sequencer timeline. The release UI-state screenshot shows the real Sequencer after save/load with restored placements plus visible `35%` muted drums and `64%` solo lead track controls. The project-picker screenshot shows the new in-app modal listing the saved project and Load/Cancel actions.

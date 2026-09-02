@@ -35,6 +35,25 @@ test('GitHub Pages build boots from the project subpath', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test('oscilloscope fullscreen expands and exits on responsive viewports', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto('/browser_jockey/', { waitUntil: 'domcontentloaded' });
+
+  const container = page.locator('#oscilloscope-container');
+  const button = page.locator('#oscilloscopeFullscreenBtn');
+  const normalHeight = await container.evaluate(element => element.getBoundingClientRect().height);
+
+  await button.click();
+  await expect(container).toHaveClass(/fullscreen/);
+  await expect.poll(() => container.evaluate(element => element.getBoundingClientRect().height))
+    .toBeGreaterThan(normalHeight);
+
+  await button.click();
+  await expect(container).not.toHaveClass(/fullscreen/);
+  await expect.poll(() => container.evaluate(element => element.getBoundingClientRect().height))
+    .toBe(normalHeight);
+});
+
 test('page shutdown closes the owned AudioContext', async ({ page }) => {
   let closedContexts = 0;
   await page.exposeFunction('__reportAudioContextClose', () => { closedContexts += 1; });

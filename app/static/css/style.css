@@ -3947,7 +3947,7 @@ h1 {
         gap: 10px;
     }
     
-    .oscilloscope-container {
+    .oscilloscope-container:not(.fullscreen) {
         min-height: 300px;
         height: 300px;
     }

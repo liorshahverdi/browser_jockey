@@ -60,13 +60,14 @@ logs/
 *.sqlite
 *.sqlite3
 
-# Testing
+# Testing and generated QA evidence
 .pytest_cache/
 .coverage
 htmlcov/
 playwright-report/
 test-results/
 .ci-site/
+dogfood-output/
 
 # Node
 node_modules/

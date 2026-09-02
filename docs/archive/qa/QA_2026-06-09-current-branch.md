@@ -1,13 +1,13 @@
 # Browser Jockey Current-Branch QA Report
 
-> **Historical QA snapshot:** This report describes commit `66e01af` on the former release branch. Issue #1 was fixed by commit `3172032`; Issues #2 and #3 remain follow-up cleanup items. Current release gating is documented in `.github/workflows/deploy.yml` and `docs/RECOMMENDED_ORDER_OF_WORK.md`.
+> **Historical QA snapshot:** This report describes commit `66e01af` on the former release branch. Issue #1 was fixed by commit `3172032`; Issues #2 and #3 remain follow-up cleanup items. The 18 MB of generated screenshots, WAV fixtures, and raw console dumps were removed after review because they duplicated this report and no longer represented the current code. Current release gating is documented in [the GitHub Pages workflow](../../../.github/workflows/deploy.yml) and the [recommended work plan](../../RECOMMENDED_ORDER_OF_WORK.md).
 
 **Target:** `http://127.0.0.1:5017/`  
 **Branch:** `release/sequencer-save-playback-responsive`  
 **Commit:** `66e01af`  
 **Date:** 2026-06-09T13:36:04-04:00  
 **Tester:** Hermes Agent automated + visual exploratory QA  
-**QA artifacts:** `dogfood-output/current-branch-qa/`  
+**QA artifacts:** Generated evidence removed July 9, 2026; findings retained below.
 
 ## Executive Summary
 
@@ -34,8 +34,7 @@ Tested the current branch by launching the Flask app locally, generating valid W
 | **Severity** | High |
 | **Category** | Functional / UX |
 | **URL** | `http://127.0.0.1:5017/` |
-| **Evidence screenshot** | `dogfood-output/current-branch-qa/screenshots/10-empty-sequencer-recording.png` |
-| **Related console evidence** | `dogfood-output/current-branch-qa/empty-recording-output.json` |
+| **Evidence** | Generated screenshot and console dump reviewed, then removed after the fix |
 
 ### Description
 
@@ -82,7 +81,7 @@ One of the following should happen:
 
 ### Screenshot
 
-MEDIA:/home/lior/projects/browser_jockey/dogfood-output/current-branch-qa/screenshots/10-empty-sequencer-recording.png
+_Original generated screenshot removed after the issue was fixed._
 
 ---
 
@@ -125,9 +124,7 @@ The credit text appears inside the interactive app area. Automated layout captur
 
 ### Screenshots
 
-MEDIA:/home/lior/projects/browser_jockey/dogfood-output/current-branch-qa/screenshots/02-after-two-track-upload.png
-
-MEDIA:/home/lior/projects/browser_jockey/dogfood-output/current-branch-qa/screenshots/06-sequencer-empty-state.png
+_Original generated screenshots removed; the layout finding is retained for follow-up._
 
 ---
 
@@ -175,7 +172,7 @@ Decoded audio: 2 seconds
 
 ### Screenshot
 
-MEDIA:/home/lior/projects/browser_jockey/dogfood-output/current-branch-qa/screenshots/01-initial-mixer.png
+_Original generated screenshot removed; the console-noise finding is retained for follow-up._
 
 ---
 
@@ -185,10 +182,8 @@ MEDIA:/home/lior/projects/browser_jockey/dogfood-output/current-branch-qa/screen
 
 - Local Flask server: `PORT=5017 python run.py`
 - Browser automation: Playwright Chromium
-- Visual evidence: full-page screenshots saved under `dogfood-output/current-branch-qa/screenshots/`
-- Generated valid audio fixtures:
-  - `dogfood-output/current-branch-qa/qa-tone-a.wav` — 2s 440Hz WAV
-  - `dogfood-output/current-branch-qa/qa-tone-b.wav` — 2s 660Hz WAV
+- Visual evidence: full-page screenshots were reviewed and later removed as obsolete generated output.
+- Audio fixtures: generated 2-second 440 Hz and 660 Hz WAV files; removed after the pass.
 
 ### Components / flows exercised
 
@@ -224,9 +219,6 @@ MEDIA:/home/lior/projects/browser_jockey/dogfood-output/current-branch-qa/screen
 - Drag-and-drop clip placement on the sequencer timeline was not fully completed in this pass; the file upload/library path was exercised.
 - Downloaded export file contents were not decoded and audited in this pass.
 
-## Automation artifacts
+## Historical automation
 
-- Main QA runner: `scripts/qa_current_branch.py`
-- Empty recording repro: `scripts/qa_empty_recording.py`
-- Raw main output: `dogfood-output/current-branch-qa/raw-output.txt`
-- Empty recording raw output: `dogfood-output/current-branch-qa/empty-recording-output.json`
+The one-off Python QA runners used hard-coded paths and targeted the former Flask release branch. They and their generated `dogfood-output/` directory were removed after the empty-recording regression was covered by the maintained browser unit harness; current release gating is handled by the maintained tests under `tests/`.

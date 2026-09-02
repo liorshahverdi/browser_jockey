@@ -118,7 +118,7 @@ Planned improvements:
 
 ---
 
-**Full Documentation**: See [SEQUENCER_CLIP_EFFECTS.md](SEQUENCER_CLIP_EFFECTS.md)
+**Full Documentation**: See [SEQUENCER_CLIP_EFFECTS.md](../bug-fixes/sequencer/SEQUENCER_CLIP_EFFECTS.md)
 
 **Version**: 3.16  
 **Previous Version**: 3.15 (Sequencer Master Routing)

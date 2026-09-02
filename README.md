@@ -6,22 +6,22 @@ A dual-track DJ mixing web application with advanced multi-track sequencer, inde
 
 ## Quick Links
 
-📖 **[Full Changelog](CHANGELOG.md)** | 🎯 **[Features](docs/features/)** | 📚 **[User Guides](docs/guides/)** | 🧪 **[Testing Guide](docs/guides/TESTING_GUIDE.md)** | 🏗️ **[Module Architecture](MODULES.md)** | 🔊 **[Audio Signal Flow](AUDIO_GRAPH.md)**
+📖 **[Full Changelog](CHANGELOG.md)** | 🚀 **[Current Release Notes](current-release/README.md)** | 🎯 **[Features](docs/features/)** | 📚 **[User Guides](docs/guides/)** | 🧪 **[Testing Guide](docs/guides/TESTING_GUIDE.md)** | 🏗️ **[Module Architecture](MODULES.md)** | 🔊 **[Audio Signal Flow](AUDIO_GRAPH.md)**
 
 **Current release:** v3.33.0. Active work is focused on stabilization: deterministic audio-resource lifecycle ownership, CI-gated GitHub Pages deployment, and reduction of `app.js` complexity.
 
 ## Recent Updates
 
 - **Unreleased stabilization**: Shared `AudioContext` lifecycle owner, named resource scopes, deterministic teardown, Lo-fi Station, oscilloscope fullscreen, and expanded Python/Node/Playwright CI coverage
-- **v3.33.0**: Strudel Pattern Deck — embedded live-coding environment via `@strudel/repl`; output bridged through master chain via MediaStream; BPM sync (`setcps`), 6 presets, volume slider, sidechain from T1/T2, master routing toggle; lazy-loads on first use
+- **v3.33.0**: Strudel Pattern Deck — embedded live-coding environment via `@strudel/repl`; output bridged through master chain via MediaStream; BPM sync (`setcps`), 6 presets, volume slider, sidechain from T1/T2, master routing toggle; lazy-loads on first use — [Release Notes](current-release/RELEASE_NOTES_v3.33.0.md)
 - **v3.32.0**: Master Limiter + Per-Track VU Metering + cross-deck hot cues — hard limiter on master bus; three RMS meters (Track 1, Track 2, Master) with peak hold, latching clip indicators, GR readout; `Alt+1`–`8` cross-deck hot cue triggering; hot cues/beat grid/slip now enabled when loading recordings to tracks
 - **v3.31.0**: Browser Whisper Transcription — offline speech-to-text via Transformers.js + whisper-base; per-track and master-output transcription with export
 - **v3.30.0**: Sidechain bidirectional improvement — ducking works in both directions (Track 1 from 2, Track 2 from 1)
 - **v3.29.0**: Sidechain Compression — duck Track 2 from Track 1's energy; threshold, ratio, attack, release, wet/dry controls; GR meter
 - **v3.28.1**: Beat Grid, Slip Mode, Loop Roll + Beat Jump — beat grid overlay with tap tempo + snap; slip mode ghost playhead; 8 hold-to-roll + 8 beat-jump buttons per track; keyboard `[`/`]`/`{`/`}` bindings
 - **v3.28.0**: Hot Cues — CDJ-style 8 hot cues per track; waveform markers; `1`–`8` jump, `Shift+1`–`8` set; localStorage persistence
-- **v3.27.8**: Audio element volume restoration after buffer playback - [Release Notes](current-release/RELEASE_NOTES_v3.27.8.md)
-- **v3.27.7**: Position continuity when disabling reverse mode - [Release Notes](current-release/RELEASE_NOTES_v3.27.7.md)
+- **v3.27.8**: Audio element volume restoration after buffer playback - [Archived Release Notes](docs/archive/releases/RELEASE_NOTES_v3.27.8.md)
+- **v3.27.7**: Position continuity when disabling reverse mode - [Archived Release Notes](docs/archive/releases/RELEASE_NOTES_v3.27.7.md)
 - **v3.27.0**: Drag & drop track loading - [Feature Doc](docs/features/DRAG_DROP_TRACK_LOADING.md)
 - **v3.26.0**: Professional constant-power stereo panning - [Feature Doc](docs/features/PANNING_RESOLUTION_SUMMARY.md)
 - **v3.25.0**: Sequencer fullscreen toggle - [Feature Doc](docs/features/SEQUENCER_FULLSCREEN_TOGGLE.md)
@@ -546,7 +546,7 @@ browser_jockey/
 
 **Use Cases**: Plucks (short attack/release), pads (long attack/release), stabs (instant attack, short decay), gates (instant attack/release with low sustain), swells (long attack), percussive effects, volume automation
 
-See [ADSR_CREATIVE_USE_CASES.md](ADSR_CREATIVE_USE_CASES.md) for 15+ detailed examples!
+See [ADSR creative use cases](docs/features/ADSR_CREATIVE_USE_CASES.md) for 15+ detailed examples!
 
 ### Camera Theremin (📹)
 **Motion-controlled instrument** - Use webcam to control sound:
@@ -981,7 +981,7 @@ Each key has its own color, creating a unique visual experience for different so
 - **v1.1** - BPM detection
 - **v1.0** - Initial dual-track DJ system
 
-See [CHAT_HISTORY.md](CHAT_HISTORY.md) for detailed development history.
+See [archived development history](docs/archive/chat-history/CHAT_HISTORY.md) for detailed development history.
 
 ## Contributing
 

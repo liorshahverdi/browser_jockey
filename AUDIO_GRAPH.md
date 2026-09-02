@@ -332,7 +332,7 @@ A dedicated `MediaStreamDestination` is tapped from the autotune dry+wet gain no
 
 ---
 
-## 11. Known Audio Graph Issues (from QA_BUG_REPORT.md)
+## 11. Known Audio Graph Issues (from the v3.27.9 QA audit)
 
 | # | Location | Issue |
 |---|----------|-------|

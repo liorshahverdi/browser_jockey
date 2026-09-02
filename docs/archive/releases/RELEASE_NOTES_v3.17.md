@@ -226,7 +226,7 @@ None - purely additive features.
 
 ---
 
-**Full Documentation**: See [SEQUENCER_ADSR_AND_RECORDING.md](SEQUENCER_ADSR_AND_RECORDING.md)
+**Full Documentation**: See [SEQUENCER_ADSR_AND_RECORDING.md](../bug-fixes/sequencer/SEQUENCER_ADSR_AND_RECORDING.md)
 
 **Version**: 3.17  
 **Previous Version**: 3.16 (Sequencer Clip Effects)

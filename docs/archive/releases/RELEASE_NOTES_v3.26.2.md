@@ -138,8 +138,8 @@ source1/2 → gain1/2 → sourceGain → filter → gainNode → routingGain →
 - Track modulation now works as documented in v3.11.0 release notes
 
 ## Related Documentation
-- [CAMERA_THEREMIN_FEATURE.md](CAMERA_THEREMIN_FEATURE.md) - Theremin feature documentation
-- [AUDIO_CONTEXT_INIT_FIX.md](AUDIO_CONTEXT_INIT_FIX.md) - Audio routing architecture
+- [CAMERA_THEREMIN_FEATURE.md](../../features/CAMERA_THEREMIN_FEATURE.md) - Theremin feature documentation
+- [AUDIO_CONTEXT_INIT_FIX.md](../bug-fixes/microphone/AUDIO_CONTEXT_INIT_FIX.md) - Audio routing architecture
 - [README.md](README.md) - Main application documentation
 
 ## Contributors

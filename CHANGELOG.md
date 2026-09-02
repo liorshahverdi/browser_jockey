@@ -4,6 +4,8 @@ All notable changes to Browser Jockey are documented here.
 
 ## [Unreleased]
 
+Detailed notes: [`current-release/UNRELEASED_STABILIZATION.md`](current-release/UNRELEASED_STABILIZATION.md)
+
 ### Added
 - Audio graph lifecycle ownership with named resource scopes and deterministic page shutdown.
 - Generative Lo-fi Station and oscilloscope fullscreen controls.
@@ -14,6 +16,8 @@ All notable changes to Browser Jockey are documented here.
 - GitHub Pages is now the only production deployment target; Flask and Docker are local-development options.
 - Sequencer UI initializes without creating a second long-lived `AudioContext` and binds to the shared context when audio starts.
 - Microphone, tab capture, sidechain, playback, transcription, Pattern Deck, Lo-fi Station, and Sequencer resources now have explicit teardown ownership.
+- Release notes now separate the current v3.33.0 release, unreleased stabilization work, and archived historical releases.
+- Obsolete one-off dogfood QA artifacts were removed; the useful findings remain in `docs/archive/qa/`.
 
 ### Fixed
 - GitHub Pages subpath loading for the timestretch AudioWorklet.
@@ -21,6 +25,8 @@ All notable changes to Browser Jockey are documented here.
 - Decode-only audio contexts close after both successful and failed decoding.
 
 ## [v3.33.0]
+
+Detailed notes: [`current-release/RELEASE_NOTES_v3.33.0.md`](current-release/RELEASE_NOTES_v3.33.0.md)
 
 ### Added
 - Strudel Pattern Deck with presets, BPM synchronization, volume, sidechain controls, and master-chain routing.
@@ -59,12 +65,12 @@ All notable changes to Browser Jockey are documented here.
 ## [v3.27.8]
 
 ### Fixed
-- **Audio element volume restoration after buffer playback** - Fixed critical bug where audio would play silently after using timestretched loop or reverse mode. The audio element volume is now properly restored when switching back to normal playback. See [current-release/RELEASE_NOTES_v3.27.8.md](current-release/RELEASE_NOTES_v3.27.8.md)
+- **Audio element volume restoration after buffer playback** - Fixed critical bug where audio would play silently after using timestretched loop or reverse mode. The audio element volume is now properly restored when switching back to normal playback. See [archived release notes](docs/archive/releases/RELEASE_NOTES_v3.27.8.md)
 
 ## [v3.27.7]
 
 ### Fixed
-- **Position continuity when disabling reverse mode** - Fixed playback jump when toggling from reverse to forward mode. Both enabling and disabling reverse mode now continue from current position for seamless DJ performance. See [current-release/RELEASE_NOTES_v3.27.7.md](current-release/RELEASE_NOTES_v3.27.7.md)
+- **Position continuity when disabling reverse mode** - Fixed playback jump when toggling from reverse to forward mode. Both enabling and disabling reverse mode now continue from current position for seamless DJ performance. See [archived release notes](docs/archive/releases/RELEASE_NOTES_v3.27.7.md)
 
 ## [v3.27.6]
 

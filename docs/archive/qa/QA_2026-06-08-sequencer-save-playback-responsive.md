@@ -121,8 +121,8 @@ For each main deck:
 ### Automated / regression checks
 
 - Critical bug unit/regression page: `app/static/tests/unit-tests.html`
-- Sequencer responsive layout script: `scripts/verify_sequencer_responsive_layout.py`
-- Existing BUG-022 visual demo screenshots under `screenshots/`
+- Sequencer responsive layout script: `../../../scripts/verify_sequencer_responsive_layout.py`
+- Existing BUG-022 visual demo screenshots under `../../../screenshots/`
 
 ### Manual / exploratory browser checks
 
@@ -191,7 +191,7 @@ Console after unit test page load:
 Command:
 
 ```bash
-python3 scripts/verify_sequencer_responsive_layout.py
+python3 ../../../scripts/verify_sequencer_responsive_layout.py
 ```
 
 Output:
@@ -292,13 +292,13 @@ Interpretation:
 Stored screenshot evidence in the repository:
 
 ```text
-screenshots/sequencer-release-project-picker-modal.png
-screenshots/sequencer-release-save-load-ui-state.png
-screenshots/sequencer-responsive-desktop.png
-screenshots/sequencer-responsive-tablet.png
-screenshots/sequencer-responsive-mobile.png
-screenshots/bug022-app-visual-demo.png
-screenshots/bug022-app-visual-demo-timeline.png
+../../../screenshots/sequencer-release-project-picker-modal.png
+../../../screenshots/sequencer-release-save-load-ui-state.png
+../../../screenshots/sequencer-responsive-desktop.png
+../../../screenshots/sequencer-responsive-tablet.png
+../../../screenshots/sequencer-responsive-mobile.png
+../../../screenshots/bug022-app-visual-demo.png
+../../../screenshots/bug022-app-visual-demo-timeline.png
 ```
 
 Key evidence notes:
@@ -346,7 +346,7 @@ Covered regressions include:
 
 **Severity:** Pass  
 **Category:** Functional / UX  
-**Evidence:** `screenshots/sequencer-release-project-picker-modal.png`
+**Evidence:** `../../../screenshots/sequencer-release-project-picker-modal.png`
 
 The Load flow displays an in-app modal with:
 
@@ -363,7 +363,7 @@ No native prompt was observed in this flow.
 
 **Severity:** Pass  
 **Category:** Functional / Persistence  
-**Evidence:** `screenshots/sequencer-release-save-load-ui-state.png`
+**Evidence:** `../../../screenshots/sequencer-release-save-load-ui-state.png`
 
 The saved project can be loaded back into the UI with:
 
@@ -422,7 +422,7 @@ The page remained usable and console-clean after these interactions.
 
 **Severity:** Pass  
 **Category:** Responsive / Layout  
-**Evidence:** `scripts/verify_sequencer_responsive_layout.py` output and responsive screenshots
+**Evidence:** `../../../scripts/verify_sequencer_responsive_layout.py` output and responsive screenshots
 
 The responsive verification script passed desktop, tablet, and mobile viewport checks.
 
@@ -454,7 +454,7 @@ Hermes browser screenshots were captured visually during this QA pass for:
 - enabled mixer controls
 - Sequencer project picker
 
-The durable screenshot files already present in `screenshots/` cover Sequencer project picker, save/load state, and responsive layouts. If we want a perfect audit trail, the next QA polish item should be saving live mixer/deck screenshots to disk as well.
+The durable screenshot files already present in `../../../screenshots/` cover Sequencer project picker, save/load state, and responsive layouts. If we want a perfect audit trail, the next QA polish item should be saving live mixer/deck screenshots to disk as well.
 
 ## Recommendations before opening PR
 
