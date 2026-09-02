@@ -3770,12 +3770,32 @@ function initOscilloscope() {
     const fsBtn = document.getElementById('oscilloscopeFullscreenBtn');
     if (fsBtn && !fsBtn._oscFsBound) {
         fsBtn._oscFsBound = true;
+        let scrollPositionBeforeFullscreen = null;
         const toggleOscFullscreen = () => {
             const c = document.getElementById('oscilloscope-container');
             if (!c) return;
-            c.classList.toggle('fullscreen');
-            fsBtn.textContent = c.classList.contains('fullscreen') ? '✕' : '⛶';
+
+            const isExiting = c.classList.contains('fullscreen');
+            if (isExiting) {
+                c.classList.remove('fullscreen');
+                document.body.classList.remove('oscilloscope-fullscreen');
+                fsBtn.textContent = '⛶';
+                fsBtn.title = 'Enter fullscreen';
+                fsBtn.setAttribute('aria-label', 'Enter oscilloscope fullscreen');
+            } else {
+                scrollPositionBeforeFullscreen = { x: window.scrollX, y: window.scrollY };
+                c.classList.add('fullscreen');
+                document.body.classList.add('oscilloscope-fullscreen');
+                fsBtn.textContent = '✕';
+                fsBtn.title = 'Exit fullscreen';
+                fsBtn.setAttribute('aria-label', 'Exit oscilloscope fullscreen');
+            }
+
             requestAnimationFrame(() => {
+                if (isExiting && scrollPositionBeforeFullscreen) {
+                    window.scrollTo(scrollPositionBeforeFullscreen.x, scrollPositionBeforeFullscreen.y);
+                    scrollPositionBeforeFullscreen = null;
+                }
                 if (oscilloscopeCanvas) {
                     oscilloscopeCanvas.width = c.offsetWidth;
                     oscilloscopeCanvas.height = c.offsetHeight - 50;

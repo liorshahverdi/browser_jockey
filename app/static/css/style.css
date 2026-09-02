@@ -3170,6 +3170,10 @@ h1 {
     box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
 }
 
+body.oscilloscope-fullscreen {
+    overflow: hidden;
+}
+
 .oscilloscope-container.fullscreen {
     position: fixed;
     top: 0;
@@ -3187,6 +3191,7 @@ h1 {
 
 .oscilloscope-container.fullscreen .oscilloscope-fullscreen-btn {
     background: rgba(0, 255, 255, 0.25);
+    z-index: 2;
 }
 
 .oscilloscope-canvas {

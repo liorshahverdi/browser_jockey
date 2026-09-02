@@ -41,17 +41,23 @@ test('oscilloscope fullscreen expands and exits on responsive viewports', async 
 
   const container = page.locator('#oscilloscope-container');
   const button = page.locator('#oscilloscopeFullscreenBtn');
+  await button.scrollIntoViewIfNeeded();
   const normalHeight = await container.evaluate(element => element.getBoundingClientRect().height);
+  const scrollPosition = await page.evaluate(() => window.scrollY);
 
   await button.click();
   await expect(container).toHaveClass(/fullscreen/);
+  await expect(page.locator('body')).toHaveClass(/oscilloscope-fullscreen/);
   await expect.poll(() => container.evaluate(element => element.getBoundingClientRect().height))
     .toBeGreaterThan(normalHeight);
 
   await button.click();
   await expect(container).not.toHaveClass(/fullscreen/);
+  await expect(page.locator('body')).not.toHaveClass(/oscilloscope-fullscreen/);
   await expect.poll(() => container.evaluate(element => element.getBoundingClientRect().height))
     .toBe(normalHeight);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollPosition);
+  await expect(button).toBeInViewport();
 });
 
 test('page shutdown closes the owned AudioContext', async ({ page }) => {
