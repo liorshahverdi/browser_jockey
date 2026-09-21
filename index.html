@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="app/static/css/style.css?v=5">
+    <link rel="stylesheet" href="app/static/css/stem-preparation.css">
     <style>
     /* Mobile overrides — inlined to bypass CSS file caching */
     body { overflow-x: hidden; }
@@ -1533,6 +1534,10 @@
                                     📁 Choose Audio File
                                 </label>
                                 <input type="file" id="sequencerAudioUpload" accept="audio/*" multiple style="display: none;">
+                                <p><a href="./stem-separation.html" target="_blank" rel="noopener">Standalone stem preparation / WAV export ↗</a></p>
+                                <label for="sequencerStemUpload" class="sequencer-upload-btn">Import four aligned stems</label>
+                                <input type="file" id="sequencerStemUpload" accept=".wav" multiple style="display: none;">
+                                <p id="sequencerStemStatus" role="status">Select drums, bass, other and vocals WAV downloads from one run, without Original. Adds four lanes at time zero; does not replace existing clips.</p>
                                 <div class="sequencer-upload-help">
                                     Upload or drag & drop audio files here
                                 </div>

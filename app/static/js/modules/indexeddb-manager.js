@@ -80,10 +80,13 @@ export class IndexedDBManager {
             const store = transaction.objectStore('audioBuffers');
             const request = store.put(bufferData);
 
-            request.onsuccess = () => {
+            // A successful put request can still be followed by a transaction
+            // abort (for example quota failure). Acknowledge durable commit only.
+            transaction.oncomplete = () => {
                 console.log(`💾 Saved audio buffer: ${id}`);
                 resolve();
             };
+            transaction.onabort = transaction.onerror = () => reject(transaction.error || request.error || new Error('Audio save aborted.'));
 
             request.onerror = () => {
                 console.error('Failed to save audio buffer:', request.error);
@@ -155,10 +158,11 @@ export class IndexedDBManager {
             const store = transaction.objectStore('projects');
             const request = store.put(project);
 
-            request.onsuccess = () => {
+            transaction.oncomplete = () => {
                 console.log(`💾 Saved project: ${id}`);
                 resolve();
             };
+            transaction.onabort = transaction.onerror = () => reject(transaction.error || request.error || new Error('Project save aborted.'));
 
             request.onerror = () => {
                 console.error('Failed to save project:', request.error);

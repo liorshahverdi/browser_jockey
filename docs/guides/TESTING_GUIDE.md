@@ -8,18 +8,91 @@ npm run test:e2e
 npm audit --audit-level=high
 ```
 
-The automated suite covers backend/static integrity, lifecycle ownership, GitHub Pages subpath loading, AudioWorklet loading, and shared `AudioContext` shutdown. The checklist below covers behavior that still requires browser interaction or listening tests.
+The automated suite covers backend/static integrity, lifecycle ownership, GitHub Pages subpath loading, AudioWorklet loading, shared `AudioContext` shutdown, stem overlap-add/WAV assembly and aligned sequencer import. Large real-model and local-file import tests are opt-in, not normal CI. The checklist below covers behavior that still requires browser interaction or listening tests.
+
+**Fresh-server requirement:** Playwright must start a fresh copied static build. If port 4173 is occupied, use `PAGES_TEST_PORT=4177 npm run test:e2e` (or another free port); do not enable server reuse or stop an unrelated server. Manual preview servers also need restarting after code changes—refreshing a tab alone can leave old limits/UI in place.
 
 ## 🚀 Quick Start Test
 
 1. **Start the server:**
    ```bash
-   python run.py
+   python3 scripts/serve_pages.py
    ```
 
 2. **Open in browser:**
-   - Navigate to `http://localhost:5001` (or your configured port)
+   - Navigate to `http://127.0.0.1:4173/browser_jockey/` (or the printed URL if using `PAGES_TEST_PORT`)
    - Open browser console (F12) to watch for errors
+
+Flask (`python run.py`) remains an optional local main-app test path; use its configured URL. The experimental preparation page belongs to the static build, not a Flask route.
+
+## Experimental stems: direct groups and alternative manual import
+
+Read the [user guide](STEM_SEPARATION_GUIDE.md) before testing. The main app now prepares sources/placements directly into linked sequencer groups. The standalone page and manual importer remain alternatives. Both decks also have experimental shared-clock stem playback with reverse/cue/slip/roll/jump and conditional pitch-processor transforms. Track/loop file exports stay locked while attached.
+
+`tests/browser/stem-preparation.spec.js` uses a labeled Worker inference double while exercising real normalization, WAV decoding, IndexedDB, direct insertion, exclusive scheduling, linked mouse edits, project reload, cache reuse/eviction/clear and source/job lifecycle. It does not prove model quality.
+
+Opt into a separate real-model main-app run on a four-second synthetic source:
+
+```sh
+PAGES_TEST_PORT=4177 STEM_IN_APP_REAL=1 \
+  npx playwright test tests/browser/stem-preparation.spec.js -g 'real model prepares'
+```
+
+That test starts from a loaded Track 1 source and verifies direct group creation without WAV handoff. Separately validate complete, previously generated WAV assets through direct group insertion/save/reload:
+
+```sh
+PAGES_TEST_PORT=4177 \
+  STEM_GROUP_SOURCE=/absolute/path/to/song.wav \
+  STEM_GROUP_WAV_DIR=/absolute/path/to/matching-stems \
+  npx playwright test tests/browser/stem-long-group.spec.js
+```
+
+This test injects real files at the Worker boundary—**no inference rerun**—and verifies stored PCM dimensions after project reload. It owns a fresh temporary normal Chromium profile and removes that profile after closing it. Do not substitute the default private context: the 7:02 project failed there with `QuotaExceededError` despite an optimistic storage estimate, but passed in a disk-backed profile. Profile deletion must never target user browser data.
+
+`stem-deck-transport.test.js` and `stem-deck-transport.spec.js` test the isolated shared-clock primitive, including actual rendered summing and two-deck isolation. The separate `deck-stems.spec.js` integration tests cover both deck UIs, common starts, exclusive modes, waveform seeking, A–B loops, fader/master and recording connectivity, cancellation and source replacement. Checkpoint coverage also exercises native reverse-loop samples, controller loop/play-state consistency, rate-aware slip, and actual deck transform/cue/slip/roll/jump handlers. Output probes measure fader silence before effect tails and nonzero master PCM; do not infer silence from a Tone.js GainNode's base value because AudioParam inputs can modulate it. Tests do not establish musical pitch/stretch quality, BPM-sync edge-case parity, selected-mix file export, full-song resource safety or recorded-file fidelity.
+
+For actual model execution followed by live deck scheduling:
+
+```sh
+PAGES_TEST_PORT=4177 STEM_DECK_REAL=1 \
+  npx playwright test tests/browser/deck-stems.spec.js -g 'real model'
+```
+
+This fixture is a generated ten-second stereo tone. Inspect `deck-real-inference.json`; do not label it musical quality or full-song deck stress.
+
+Normal `npm test` checks rolling/reference sample parity, channel order, tail coverage, input/size validation, import rollback and watchdog behavior. Normal browser tests verify consent/no premature AI downloads, preview UI/cancellation using labeled test doubles, and aligned lane/placement export. **A test double is not inference evidence.**
+
+Opt into actual inference (large download, potentially tens of minutes, substantial memory):
+
+```sh
+PAGES_TEST_PORT=4177 STEM_SPIKE_REAL=1 STEM_SPIKE_MODE=full \
+  npx playwright test tests/browser/stem-spike.spec.js -g 'real model'
+```
+
+This uses a generated 16-second fixture. Add `STEM_SPIKE_AUDIO=/absolute/path/to/song.wav` to test an authorized local song. Add `STEM_SPIKE_EXPORT_DIR=/tmp/fresh-stem-output` only if you want the four actual WAV downloads retained locally; use a fresh directory, since matching names are overwritten. Keep all user audio outside the repository. The test checks finite/nonzero output, no non-GET requests during inference, and equal stereo 44.1 kHz frame counts for Original and all four stems. It does not prove musical isolation quality.
+
+Verify already downloaded files independently of model execution:
+
+```sh
+PAGES_TEST_PORT=4177 STEM_SPIKE_IMPORT_DIR=/absolute/path/to/stem-folder \
+  npx playwright test tests/browser/stem-import.spec.js -g 'real full-song'
+```
+
+The import test checks the real WAV durations and four zero-start placements. See the [technical report](../STEM_SEPARATION_SPIKE.md) for diagnostic evidence and optional native-model parity commands.
+
+Manual acceptance checklist:
+- [ ] Main-app Prepare stems uses the intended raw source/placement, including deck-loaded sources, without file handoff. The standalone link still opens another tab.
+- [ ] Direct results preserve source position/trims, link member moves/trims, and schedule original **or** stems. Saving/reloading retains those properties.
+- [ ] Opt-in cache reuse works across identical source content; clearing/eviction does not remove project audio. Quota failures leave valid results usable.
+- [ ] Cancel, source deletion, project replacement and page exit cannot insert stale results. Loading a different deck file must not retarget a captured source.
+- [ ] Loaded source regions are capped at 10 minutes. The standalone input/manual per-stem file cap remains 256 MiB. An old five-minute message signals a stale build.
+- [ ] Preview/full-song selection, chunk progress, cancellation and navigation cleanup behave correctly; do not expect partial-result recovery.
+- [ ] Download the four expected stem names, omit Original, and import them from the same run with playback/recording stopped.
+- [ ] Manual imports begin at zero; direct groups preserve placement position (or use zero for an unplaced source). Stem lanes start at unity gain; normal clip/master effects still apply.
+- [ ] Save/load the project and check audio/placement restoration. JSON export alone is not an audio backup.
+- [ ] Audition real music across chunk boundaries, checking bleed, transients, stereo alignment and level changes. Piano assigned mostly to “other” is not automatically a bug.
+- [ ] Observe long-run memory/resource cleanup and unsupported-device failure behavior. Fixed overlap-buffer size does not imply constant total memory.
+- [ ] Treat hardware WebGPU speed/coverage, Safari/Firefox and lower-memory devices as separate validation tasks, not conclusions from the Chromium CPU tests.
 
 ## ✅ Testing Checklist
 

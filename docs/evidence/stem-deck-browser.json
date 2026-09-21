@@ -1,0 +1,44 @@
+{
+  "fixture": "10-second generated stereo 220 Hz tone",
+  "elapsedMs": 62376,
+  "sources": [
+    {
+      "frames": 441000,
+      "rate": 44100,
+      "duration": 10,
+      "start": [
+        61.95052154195012,
+        0
+      ]
+    },
+    {
+      "frames": 441000,
+      "rate": 44100,
+      "duration": 10,
+      "start": [
+        61.95052154195012,
+        0
+      ]
+    },
+    {
+      "frames": 441000,
+      "rate": 44100,
+      "duration": 10,
+      "start": [
+        61.95052154195012,
+        0
+      ]
+    },
+    {
+      "frames": 441000,
+      "rate": 44100,
+      "duration": 10,
+      "start": [
+        61.95052154195012,
+        0
+      ]
+    }
+  ],
+  "nonGet": [],
+  "scope": "Actual model inference and live deck scheduling. Not musical quality, full-song deck stress or advanced transport/export parity."
+}

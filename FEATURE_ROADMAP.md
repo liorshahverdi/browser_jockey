@@ -1,14 +1,34 @@
 # Feature Roadmap — Browser Jockey
 
 **Baseline:** v3.33.0 plus unreleased stabilization work
-**Last reviewed:** 2026-07-09
-**Architecture:** Static GitHub Pages frontend (optional Flask local server) + Web Audio API + Tone.js + Three.js (~21,000 JS LOC, 24 JS modules)
+**Roadmap baseline reviewed:** 2026-07-09
+**Experimental stem status updated:** 2026-09-21
+**Architecture:** Static GitHub Pages frontend (optional Flask local server) + Web Audio API + Tone.js + Three.js. The unreleased stem workstream uses Worker-based ONNX preparation inside the main app and on an alternative standalone page; it is not a live deck insert.
 
 All features are grounded in the existing architecture. Bug-fix prerequisites are noted where a feature depends on fixing a known bug first.
 
 Features that were already implemented in the codebase have been removed from this roadmap (see struck-through entries in the changelog at the bottom).
 
 ---
+
+## Experimental stem workstream (unreleased)
+
+**Status: direct sequencer integration and experimental shared-clock deck controls implemented; full deck parity pending**, on `spike/browser-local-stem-separation`. This is not a released/live-site capability claim and is tracked separately from the historical feature-ID summary below.
+
+Implemented:
+- Shared separation service reusing the existing Worker; loaded deck audio is selectable through the sequencer source list, and timeline placements have a Prepare stems action.
+- Direct aligned result insertion, retaining source position/trims and an independently pinned original. Groups switch exclusively between original and stems, link move/trim edits, and persist through normal browser project saves.
+- Versioned content/model identity and optional bounded (1 GiB WAV data) audio cache, transactional oldest-used eviction, clear controls and job cancellation/invalidation. Same-asset placements reuse decoded source buffers; project audio remains independent of the evictable cache.
+- Existing standalone preparation and manual four-WAV import remain available; manual imports are still independent lanes at zero. Decks can still load individual WAVs.
+
+`stem-deck-transport.js` is now connected through PlaybackController's existing effects entry, with per-deck preparation/mix controls and common play/pause/stop/seek/A–B looping. Reverse loops, cues, slip/roll/beat-jump and transform controls now target the stem transport. Tempo/stretch/pitch require the deck pitch processor; track/loop file exports remain locked. Unit/native rendering and browser UI tests cover this control contract, not musical transform quality. Default fader/master/recording connectivity and actual ten-second synthetic inference/scheduling are verified; full parity is not.
+
+Still pending, in integration order:
+1. Validate musical tempo/pitch/stretch quality, BPM-sync edge cases and full-song reverse/slip resources on the now-wired shared-clock deck path; preserve original/stems exclusivity.
+2. Verify all effect-reordering/sidechain/autotune routes and recorded-file fidelity; implement selected-mix track/loop export parity before removing export locks.
+3. Cold full-song inference-to-save validation, broader device/memory/quota testing, musical boundary listening, hardware WebGPU and deployment verification before production readiness claims.
+
+The 7:02 real WAVs also pass direct group insertion/save/reload in normal disk-backed Chromium, retaining all frames; that test injects existing outputs rather than rerunning inference. Private-context storage failed and is a documented limitation. The direct inference path separately has a real four-second synthetic run. See the [user guide](docs/guides/STEM_SEPARATION_GUIDE.md), [technical evidence](docs/STEM_SEPARATION_SPIKE.md), and [original frequency-band proposal](docs/FFT_BAND_SPLITTING_RESEARCH_AND_PLAN.md). FFT low/mid/high splitting is a different, still-unimplemented feature.
 
 ## Summary
 
@@ -306,6 +326,8 @@ A transparent hard limiter on the master output bus prevents digital clipping wh
 ---
 
 ### F-020 — Stem Export (Combined Zip)
+
+**Terminology:** This is a proposed ZIP of deck renders, not AI vocals/drums/bass separation. The experimental AI workflow above currently downloads separate WAVs and does not implement this ZIP feature.
 
 **Complexity:** Medium
 **Module:** `modules/recording.js`
@@ -1078,7 +1100,7 @@ First-launch interactive walkthrough that guides new users to the key controls w
 - **MediaPipe hand tracking** (F-029) unblocks F-030, F-032, F-033
 - **Hot cues** (F-004) unblocks F-042 (cue sheet export) and enriches F-051 (track library)
 - **Pad grid view** (F-036) is the UI surface prerequisite for F-037 (per-pad reverse) and F-038 (choke groups)
-- **`OfflineAudioContext` operations** (F-020 stems, F-041 export, F-047 loudness) should run in a `Worker` thread to avoid main-thread jank during long renders
+- **Offline processing** (F-020 deck exports, F-041 export, F-047 loudness): move heavy pure-JS DSP/inference into Workers where feasible, but do not assume `OfflineAudioContext` is a Worker API. The stem preparation page decodes with a document-side `OfflineAudioContext` and runs ONNX/DSP in its dedicated Worker.
 - **WASM audio codecs** (F-041 FLAC/OGG) should be lazy-loaded on first export use only — do not bundle into the initial page load
 - **Responsive CSS** (768px, 480px breakpoints) was completed in v3.27.9 (BUG-020); F-054 PWA work can proceed without further CSS prerequisite
 

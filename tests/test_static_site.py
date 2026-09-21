@@ -37,6 +37,15 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("audioGraphLifecycle.setContext(audioContext)", source)
         self.assertNotIn("tempAudioContext", source)
 
+    def test_stem_spike_is_isolated_and_has_all_local_assets(self):
+        html = (self.dist / "stem-separation.html").read_text()
+        for ref in re.findall(r'(?:src|href)=["\']([^"\']+)', html):
+            if not re.match(r"^(?:https?:|data:|#)", ref):
+                self.assertTrue((self.dist / ref).is_file(), ref)
+        self.assertNotIn("stem-spike/page.js", self.html)
+        self.assertTrue((self.dist / "app/static/js/stem-spike/separation-worker.js").is_file())
+        self.assertFalse(list(self.dist.rglob("*.onnx")))
+
     def test_pages_artifact_excludes_backend_and_docs(self):
         self.assertFalse((self.dist / "app" / "__init__.py").exists())
         self.assertFalse((self.dist / "README.md").exists())

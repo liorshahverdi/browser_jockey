@@ -1,9 +1,10 @@
 # Browser Jockey — Audio Graph Reference
 
 **Version:** v3.33+
-**Last updated:** 2026-07-09
+**Live-graph review baseline:** 2026-07-09
+**Offline stem-workflow notes updated:** 2026-09-19
 
-All signal processing is client-side via the Web Audio API. There is one shared `AudioContext` for the entire application. Tone.js nodes are created inside that same context via `Tone.setContext(audioContext)`.
+Live mixer signal processing is client-side via Web Audio. The application owns one shared live `AudioContext`; Tone.js nodes use that context via `Tone.setContext(audioContext)`. External Pattern Deck contexts are bridged separately. Unreleased AI preparation remains outside the live graph, whether invoked in-app or from the standalone page: ONNX/FFT runs in a Worker, while document-side `OfflineAudioContext`s normalize/decode audio.
 
 ---
 
@@ -32,7 +33,7 @@ Sequencer (optional) ───────────────────�
 - `microphone` is a replaceable scope. Re-enabling the microphone or switching to tab capture disposes the previous stream, source, gain, analyser, and waveform loop before adopting the replacement.
 - `pagehide` disposes all scopes and closes the shared context unless the page is entering the browser back/forward cache.
 - The Sequencer initializes its UI without an AudioContext. Its gain graph is created later against the shared context, eliminating the previous leaked temporary context.
-- Short-lived contexts used only for file decoding are lexical resources and close in `finally` blocks, including decode failures.
+- Short-lived decode-only `AudioContext`s close in `finally` blocks, including decode failures. Stem preparation/import instead use `OfflineAudioContext`s, which have no live playback device and no `close()` method.
 
 New audio features must either register long-lived resources in a named scope or expose an idempotent `destroy()` method adopted by the `application` scope. Direct creation of an additional long-lived `AudioContext` is not allowed.
 
@@ -284,6 +285,27 @@ sequencerGain (GainNode — exposed by Sequencer module)
   │
   └──► merger  [only when "Route Sequencer to Master" checkbox is checked]
 ```
+
+---
+
+## Offline AI stem preparation (unreleased; outside the live graph)
+
+```text
+Main app: captured deck/sequencer source region
+  → stem-service.js normalization + content/model cache lookup
+  → dedicated inference Worker on cache miss → aligned WAV assets
+  → stem-preparation.js decode/validation → linked sequencer group
+  → original OR four stems → existing sequencer output/routing
+
+Alternative: standalone stem-separation.html → WAV downloads
+  → manual stem-import.js → four independent lanes at time zero
+```
+
+Main-app **Prepare stems** buttons invoke the shared service and insert results directly. The standalone link still opens another tab. Neither path connects an inference Worker to `merger` or runs inference in an AudioWorklet. The generated live signal-flow diagram intentionally omits these offline preparation/cache paths.
+
+Directly prepared stem lanes start at unity gain without independent tempo detection. A group-level gate schedules either the retained original or the four stems; linked position/trim edits and group metadata persist in project storage. Existing clip effects and master controls still apply. Manual WAV imports remain independent lanes. All playback uses the existing sequencer shared-context graph.
+
+Loading one exported WAV into Track 1/2 still uses ordinary deck playback. The guarded deck stem path now connects `aligned BufferSources → per-stem GainNodes → stem output → PlaybackController.gainNode → existing deck gain/fader → existing effects/master/recording route`. The media element is paused/muted, and any legacy buffer source is retired before attachment. All stem starts share one clock/offset; original/stems mode schedules only one representation. No additional live AudioContext is created. Reverse loops and cues/slip/roll/jump use the stem clock. Tempo × stretch sets common source rate; the existing deck pitch processor compensates pitch on the summed signal. Transform controls are locked without that processor; selected-mix track/loop file exports remain locked. Default master/fader and recording connectivity are tested; exhaustive effect-reordering/routing parity and recorded-file fidelity remain pending. See the [workflow guide](docs/guides/STEM_SEPARATION_GUIDE.md) and [remaining integration work](FEATURE_ROADMAP.md#experimental-stem-workstream-unreleased).
 
 ---
 

@@ -1,0 +1,57 @@
+{
+  "model": "StemSplitio/htdemucs-onnx",
+  "modelRevision": "d54ed9eb60e258ea82131c6ee14578628816456a",
+  "modelSha256": "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a",
+  "ortVersion": "1.30.0",
+  "requestedBackend": "wasm",
+  "compatibilityRepair": "external-istft-v1",
+  "coreNodes": 3724,
+  "synthesisMs": 476.59999999403954,
+  "providerPolicy": "single-thread WASM",
+  "crossOriginIsolated": false,
+  "wasmThreads": 1,
+  "cacheHit": false,
+  "sampleRate": 44100,
+  "frames": 44100,
+  "modelFrames": 343980,
+  "sessionMs": 1363.5,
+  "inferenceMs": 12926.199999988079,
+  "totalMs": 24335.90000000596,
+  "realTimeFactor": 1.6572051282035998,
+  "levels": {
+    "drums": {
+      "peak": 0.07012857496738434,
+      "rms": 0.002614928689030073
+    },
+    "bass": {
+      "peak": 0.0022882993798702955,
+      "rms": 0.000155723385141882
+    },
+    "other": {
+      "peak": 0.16203072667121887,
+      "rms": 0.08972374320368343
+    },
+    "vocals": {
+      "peak": 0.0034428026992827654,
+      "rms": 0.0002870207695608727
+    }
+  },
+  "relativeResidualDb": -32.42255779741659,
+  "previewStartFrame": 0,
+  "pageElapsedMs": 24509.09999999404,
+  "capabilities": {
+    "type": "capabilities",
+    "secure": true,
+    "webAssembly": true,
+    "webgpu": false,
+    "gpuError": null,
+    "crossOriginIsolated": false,
+    "wasmThreads": 1
+  },
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.7827.55 Safari/537.36",
+  "scope": "one preview; no full-song or perceptual-quality validation",
+  "nativeParity": {
+    "maximumAbsoluteDifference": 0.0001676119863986969,
+    "relativeRmsDb": -76.86024815585174
+  }
+}

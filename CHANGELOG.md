@@ -4,9 +4,17 @@ All notable changes to Browser Jockey are documented here.
 
 ## [Unreleased]
 
-Detailed notes: [`current-release/UNRELEASED_STABILIZATION.md`](current-release/UNRELEASED_STABILIZATION.md)
+Detailed notes: [`current-release/UNRELEASED_STABILIZATION.md`](current-release/UNRELEASED_STABILIZATION.md). Experimental stem work below is on `spike/browser-local-stem-separation`; it is not a released/deployed feature announcement.
 
 ### Added
+- Guarded Track 1/2 stem preparation/playback UI using the shared-clock transport and existing deck fader/effects/master path. Supports play/pause/stop, waveform seek, A–B loops, original/stems selection and gain/mute/solo. Reverse loops, cues/slip/roll/jump and conditional pitch-processor transforms now target the stem clock; track/loop exports remain locked until returning to normal playback. Checkpoint stabilization retains active loop bounds across reverse switching, updates play/pause state synchronously, and adds native reverse rendering plus deck-control regressions. Real ten-second synthetic inference and live scheduling verified; full parity and full-song deck stress remain pending.
+- Opt-in full-song direct group save/reload regression using previously generated real WAVs and an owned disk-backed Chromium profile.
+- Direct in-app **Prepare stems** for sequencer sources/placements, including audio loaded in either deck. Reuses the existing Worker with owned cancellation, raw-region normalization and content/model metadata; no WAV download/re-import is required.
+- Linked sequencer stem groups with pinned originals, exclusive original/stems scheduling, linked move/trim edits and browser project persistence. Optional 1 GiB complete-set audio cache supports reuse, transactional oldest-used eviction and clearing independently of saved projects.
+- Integration regressions for direct insertion, real scheduling, linked mouse edits, save/load, cache reuse across decks and source/job lifecycle, plus opt-in real-model main-app inference.
+- Experimental browser-local four-stem preparation on a **separate static page**, linked from the static app's Sequencer. Supports preview/full-song processing up to 10 minutes / 256 MiB, explicit model-download consent, optional model caching, chunk progress/cancel, WAVs and diagnostics.
+- Manual **Import four aligned stems** in the sequencer: validates all four downloaded WAVs before adding independent lanes at time zero; preserves existing clips and avoids per-stem BPM detection. This legacy import path remains ungrouped and distinct from the new guarded deck controls. See the [user guide](docs/guides/STEM_SEPARATION_GUIDE.md) and [technical evidence](docs/STEM_SEPARATION_SPIKE.md).
+- Rolling overlap-add and incremental WAV Blob assembly for long songs, plus opt-in real-model and large-file import regression tests. Total resource use still depends on source/output size.
 - Audio graph lifecycle ownership with named resource scopes and deterministic page shutdown.
 - Generative Lo-fi Station and oscilloscope fullscreen controls.
 - GitHub Pages CI gate covering syntax, backend/static tests, Node lifecycle tests, dependency audit, and Playwright smoke tests.
@@ -20,6 +28,10 @@ Detailed notes: [`current-release/UNRELEASED_STABILIZATION.md`](current-release/
 - Obsolete one-off dogfood QA artifacts were removed; the useful findings remain in `docs/archive/qa/`.
 
 ### Fixed
+- Audio/project saves now wait for IndexedDB transaction completion; large-project quota failures provide actionable guidance. Private contexts can fail despite optimistic storage estimates.
+- Sequencer project audio restoration before opening the live context, zoom/placement mapping and trimmed source-region scheduling needed by linked groups.
+- Experimental separator's five-minute cap and mismatched 128 MiB stem-import limit: a complete 7:02 source and its larger Float32 WAVs now pass separation and sequencer import. Inputs beyond 10 minutes / 256 MiB remain unsupported.
+- Stale-build browser tests: Playwright now requires a fresh static server; `PAGES_TEST_PORT` selects a free port and isolated copied build.
 - GitHub Pages subpath loading for the timestretch AudioWorklet.
 - Sidechain analyser connections and track object URLs are released when replaced.
 - Decode-only audio contexts close after both successful and failed decoding.

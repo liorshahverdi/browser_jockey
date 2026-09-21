@@ -11,6 +11,7 @@ import {
 } from './modules/loop-controls.js';
 import { AudioBufferManager } from './modules/audio-buffer-manager.js';
 import { PlaybackController } from './modules/playback-controller.js';
+import { DeckStemPreparation } from './modules/deck-stem-preparation.js';
 import { 
     drawWaveform, 
     redrawWaveformWithZoom, 
@@ -693,6 +694,7 @@ async function downloadRecordingWrapper() {
 
 // Load recorded audio into Track 1
 async function loadRecordingToTrack1() {
+    deckStemPanels[0].cancel(); deckStemPanels[0].release();
     console.log('loadRecordingToTrack1 called');
     const blob = recordingState.blob || recordedBlob;
     console.log('recordedBlob:', blob);
@@ -855,6 +857,7 @@ async function loadRecordingToTrack1() {
 
 // Load recorded audio into Track 2
 async function loadRecordingToTrack2() {
+    deckStemPanels[1].cancel(); deckStemPanels[1].release();
     console.log('loadRecordingToTrack2 called');
     const blob = recordingState.blob || recordedBlob;
     console.log('recordedBlob:', blob);
@@ -1018,7 +1021,35 @@ async function loadRecordingToTrack2() {
  * @param {number} trackNum - Track number (1 or 2)
  * @param {number} stretchRatio - Stretch ratio (0.5-2.0)
  */
+function applyStemTransform(trackNum) {
+    const controller = trackNum === 1 ? playbackController1 : playbackController2;
+    if (!controller?.stemTransport) return false;
+    const pitch = trackNum === 1 ? pitchShifter1 : pitchShifter2;
+    const tempo = Number(document.getElementById(`tempoSlider${trackNum}`).value);
+    const stretch = Number(document.getElementById(`stretchSlider${trackNum}`).value);
+    const semitones = Number(document.getElementById(`pitchSlider${trackNum}`).value);
+    if (!pitch) throw new Error('Independent tempo/pitch needs the deck pitch processor. Reload with Tone.js available.');
+    const rate = tempo * stretch;
+    const correction = semitones - 12 * Math.log2(rate);
+    if (pitch.pitch && pitch.pitch.value !== undefined) pitch.pitch.value = correction;
+    else pitch.pitch = correction;
+    controller.stemTransport.setRate(rate);
+    controller.currentPlaybackRate = rate;
+    return true;
+}
+
+function syncStemLoop(trackNum) {
+    const transport = (trackNum === 1 ? playbackController1 : playbackController2)?.stemTransport;
+    if (!transport) return;
+    const loop = trackNum === 1 ? loopState1 : loopState2;
+    const end = Math.min(loop.end, transport.duration);
+    if (loop.enabled && loop.start !== null && end > loop.start) transport.setLoop(loop.start, end);
+    else transport.setLoop();
+    transport.setReverse(!!(loop.enabled && loop.reverse));
+}
+
 async function applyStretchToTrack(trackNum, stretchRatio) {
+    if ((trackNum === 1 ? playbackController1 : playbackController2)?.stemTransport) { applyStemTransform(trackNum); return; }
     const loopState = trackNum === 1 ? loopState1 : loopState2;
     const audioBufferMgr = trackNum === 1 ? bufferManager1 : bufferManager2;
     const playbackCtrl = trackNum === 1 ? playbackController1 : playbackController2;
@@ -1887,6 +1918,7 @@ async function loadMicRecordingToTrack(trackNumber) {
 
 // Capture audio from another browser tab
 async function captureTabAudio(trackNumber) {
+    deckStemPanels[trackNumber - 1].cancel(); deckStemPanels[trackNumber - 1].release();
     console.log(`Capturing tab audio for Track ${trackNumber}`);
     
     try {
@@ -4687,7 +4719,8 @@ waveform1.parentElement.addEventListener('click', (e) => {
     } else {
         // Regular seek
         if (audioElement1.duration) {
-            audioElement1.currentTime = time;
+            if (playbackController1?.stemTransport) playbackController1.stemTransport.seek(time);
+            else audioElement1.currentTime = time;
         }
     }
 });
@@ -4872,7 +4905,8 @@ waveform2.parentElement.addEventListener('click', (e) => {
     } else {
         // Regular seek
         if (audioElement2.duration) {
-            audioElement2.currentTime = time;
+            if (playbackController2?.stemTransport) playbackController2.stemTransport.seek(time);
+            else audioElement2.currentTime = time;
         }
     }
 });
@@ -5153,8 +5187,8 @@ function startProgressAnimation1() {
     }
     
     const updateProgress = () => {
-        // Keep updating as long as buffer source is playing
-        if (playbackController1 && playbackController1.bufferSource && playbackController1.isPlaying) {
+        // Keep updating as long as an owned buffer transport is playing.
+        if (playbackController1 && (playbackController1.bufferSource || playbackController1.stemTransport) && playbackController1.isPlaying) {
             updateWaveformProgress1();
             reverseProgressAnimationId1 = requestAnimationFrame(updateProgress);
         } else {
@@ -5178,8 +5212,8 @@ function startProgressAnimation2() {
     }
     
     const updateProgress = () => {
-        // Keep updating as long as buffer source is playing
-        if (playbackController2 && playbackController2.bufferSource && playbackController2.isPlaying) {
+        // Keep updating as long as an owned buffer transport is playing.
+        if (playbackController2 && (playbackController2.bufferSource || playbackController2.stemTransport) && playbackController2.isPlaying) {
             updateWaveformProgress2();
             reverseProgressAnimationId2 = requestAnimationFrame(updateProgress);
         } else {
@@ -5201,7 +5235,7 @@ function updateWaveformProgress1() {
     if (audioElement1.duration) {
         // Use PlaybackController if using buffer source (reverse or timestretched), otherwise use audio element
         let currentTime;
-        if (playbackController1 && playbackController1.bufferSource && playbackController1.isPlaying) {
+        if (playbackController1?.stemTransport || (playbackController1?.bufferSource && playbackController1.isPlaying)) {
             currentTime = playbackController1.getCurrentTime();
             
             // Debug logging (throttled)
@@ -5261,7 +5295,7 @@ function updateWaveformProgress2() {
     if (audioElement2.duration) {
         // Use PlaybackController if using buffer source (reverse or timestretched), otherwise use audio element
         let currentTime;
-        if (playbackController2 && playbackController2.bufferSource && playbackController2.isPlaying) {
+        if (playbackController2?.stemTransport || (playbackController2?.bufferSource && playbackController2.isPlaying)) {
             currentTime = playbackController2.getCurrentTime();
         } else {
             currentTime = audioElement2.currentTime;
@@ -5364,7 +5398,9 @@ playBtn1.addEventListener('click', async () => {
         // Check if timestretched buffer exists and loop is active
         const hasTimestretchedBuffer = playbackController1 && playbackController1.timestretchedBuffer && loopState1.enabled;
         
-        if (hasTimestretchedBuffer && !loopState1.reverse) {
+        if (playbackController1?.stemTransport) {
+            playbackController1.play();
+        } else if (hasTimestretchedBuffer && !loopState1.reverse) {
             // Use forward buffer playback for timestretched audio
             console.log('🎵 Using timestretched forward buffer playback');
             // Set loop points for position tracking (don't use setLoopPoints as it clears buffers)
@@ -5417,7 +5453,9 @@ playBtn2.addEventListener('click', async () => {
         // Check if timestretched buffer exists and loop is active
         const hasTimestretchedBuffer = playbackController2 && playbackController2.timestretchedBuffer && loopState2.enabled;
         
-        if (hasTimestretchedBuffer && !loopState2.reverse) {
+        if (playbackController2?.stemTransport) {
+            playbackController2.play();
+        } else if (hasTimestretchedBuffer && !loopState2.reverse) {
             // Use forward buffer playback for timestretched audio
             console.log('🎵 Using timestretched forward buffer playback');
             // Set loop points for position tracking (don't use setLoopPoints as it clears buffers)
@@ -5501,6 +5539,7 @@ pauseBtn2.addEventListener('click', () => {
 
 // Stop button handlers
 stopBtn1.addEventListener('click', () => {
+    playbackController1?.stemTransport && playbackController1.stop();
     audioElement1.pause();
     audioElement1.currentTime = 0;
     vinylAnimation1.style.display = 'none'; // Hide vinyl animation
@@ -5559,6 +5598,7 @@ stopBtn1.addEventListener('click', () => {
 });
 
 stopBtn2.addEventListener('click', () => {
+    playbackController2?.stemTransport && playbackController2.stop();
     audioElement2.pause();
     audioElement2.currentTime = 0;
     vinylAnimation2.style.display = 'none'; // Hide vinyl animation
@@ -5642,8 +5682,8 @@ loopBtn1.addEventListener('click', () => {
         if (loopMarkerStart1) loopMarkerStart1.style.display = 'none';
         if (loopMarkerEnd1) loopMarkerEnd1.style.display = 'none';
         
-        // Disable looping in playback controller if it exists
-        if (playbackController1) {
+        // Stem looping is updated by its owner, without reviving the media source.
+        if (playbackController1 && !playbackController1.stemTransport) {
             // Stop buffer playback entirely and switch to audio element
             if (playbackController1.bufferSource) {
                 try {
@@ -5726,8 +5766,8 @@ loopBtn2.addEventListener('click', () => {
         if (loopMarkerStart2) loopMarkerStart2.style.display = 'none';
         if (loopMarkerEnd2) loopMarkerEnd2.style.display = 'none';
         
-        // Disable looping in playback controller if it exists
-        if (playbackController2) {
+        // Stem looping is updated by its owner, without reviving the media source.
+        if (playbackController2 && !playbackController2.stemTransport) {
             // Stop buffer playback entirely and switch to audio element
             if (playbackController2.bufferSource) {
                 try {
@@ -6330,6 +6370,8 @@ function clearSyncStatus() {
 }
 
 function syncTrackBPM(sourceTrack, targetTrack) {
+    if ((targetTrack === 1 ? playbackController1 : playbackController2)?.stemTransport &&
+        !(targetTrack === 1 ? pitchShifter1 : pitchShifter2)) return false;
     const sourceBPMElement = sourceTrack === 1 ? bpm1Display : bpm2Display;
     const targetBPMElement = targetTrack === 1 ? bpm1Display : bpm2Display;
     const targetTempoSlider = targetTrack === 1 ? tempoSlider1 : tempoSlider2;
@@ -6343,7 +6385,11 @@ function syncTrackBPM(sourceTrack, targetTrack) {
     }
     
     // Simple: calculate direct BPM ratio
-    const tempoRatio = sourceBPM / targetBPM;
+    const sourceSpeed = (sourceTrack === 1 ? playbackController1 : playbackController2)?.stemTransport?.rate ??
+        Number((sourceTrack === 1 ? tempoSlider1 : tempoSlider2).value);
+    const targetStretch = (targetTrack === 1 ? playbackController1 : playbackController2)?.stemTransport
+        ? Number((targetTrack === 1 ? stretchSlider1 : stretchSlider2).value) : 1;
+    const tempoRatio = sourceBPM * sourceSpeed / (targetBPM * targetStretch);
     
     console.log(`🎵 Syncing Track ${sourceTrack} (${sourceBPM} BPM) → Track ${targetTrack} (${targetBPM} BPM)`);
     console.log(`   Required tempo: ${tempoRatio.toFixed(3)}x`);
@@ -6943,6 +6989,9 @@ tempoSlider1.addEventListener('input', (e) => {
         }
     }
     
+    if (playbackController1?.stemTransport) {
+        applyStemTransform(1); tempoValue1.textContent = tempo.toFixed(2) + 'x'; return;
+    }
     // If we have a pitch shifter, tempo is independent of pitch
     // Otherwise, combine tempo with pitch shift (vinyl-style)
     if (pitchShifter1) {
@@ -6983,6 +7032,9 @@ tempoSlider2.addEventListener('input', (e) => {
         }
     }
     
+    if (playbackController2?.stemTransport) {
+        applyStemTransform(2); tempoValue2.textContent = tempo.toFixed(2) + 'x'; return;
+    }
     // If we have a pitch shifter, tempo is independent of pitch
     // Otherwise, combine tempo with pitch shift (vinyl-style)
     if (pitchShifter2) {
@@ -7085,6 +7137,9 @@ panSlider2.addEventListener('input', (e) => {
 // Pitch sliders
 pitchSlider1.addEventListener('input', (e) => {
     const pitch = parseFloat(e.target.value);
+    if (playbackController1?.stemTransport) {
+        applyStemTransform(1); pitchValue1.textContent = pitch > 0 ? `+${pitch.toFixed(1)}` : pitch.toFixed(1); return;
+    }
     console.log(`🎛️ Pitch slider 1 moved to: ${pitch} semitones, pitchShifter1 exists: ${!!pitchShifter1}`);
     
     // Use Tone.js pitch shifter if available (doesn't affect tempo)
@@ -7116,6 +7171,9 @@ pitchSlider1.addEventListener('input', (e) => {
 
 pitchSlider2.addEventListener('input', (e) => {
     const pitch = parseFloat(e.target.value);
+    if (playbackController2?.stemTransport) {
+        applyStemTransform(2); pitchValue2.textContent = pitch > 0 ? `+${pitch.toFixed(1)}` : pitch.toFixed(1); return;
+    }
     
     // Use Tone.js pitch shifter if available (doesn't affect tempo)
     if (pitchShifter2) {
@@ -7801,10 +7859,13 @@ function initHotCueButtons(trackNumber) {
             if (e.shiftKey) {
                 manager.deleteCue(i);
             } else if (cues[i]) {
-                manager.jumpToCue(i, audioElement);
+                const transport = (trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport;
+                if (transport) transport.seek(cues[i].time);
+                else manager.jumpToCue(i, audioElement);
                 flashHotCueBtn(btn, 'jump');
             } else {
-                manager.setCue(i, snapTimeForTrack(audioElement.currentTime, trackNumber));
+                const position = (trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport?.positionAt() ?? audioElement.currentTime;
+                manager.setCue(i, snapTimeForTrack(position, trackNumber));
                 flashHotCueBtn(btn, 'set');
             }
             updateHotCueUI(trackNumber);
@@ -7909,12 +7970,14 @@ initBeatGridControls(2);
 
 // ----- F-006: Slip Mode -----
 function enterSlip(trackNumber) {
+    const transport = (trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport;
+    transport?.beginSlip();
     const state  = trackNumber === 1 ? slipState1  : slipState2;
     const audioEl = trackNumber === 1 ? audioElement1 : audioElement2;
     const btn    = trackNumber === 1 ? slipBtn1    : slipBtn2;
     if (state.enabled) return;
     state.enabled        = true;
-    state.startAudioTime = audioEl.currentTime;
+    state.startAudioTime = transport?.positionAt() ?? audioEl.currentTime;
     state.startWallMs    = Date.now();
     btn.classList.add('active');
 }
@@ -7928,6 +7991,8 @@ function exitSlip(trackNumber) {
     state.enabled = false;
     btn.classList.remove('active');
     ph.style.display = 'none';
+    const transport = (trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport;
+    if (transport) { syncStemLoop(trackNumber); transport.endSlip(); return; }
     if (audioEl.duration) {
         const elapsed  = (Date.now() - state.startWallMs) / 1000;
         const snapTime = Math.min(Math.max(0, state.startAudioTime + elapsed), audioEl.duration - 0.05);
@@ -7937,6 +8002,7 @@ function exitSlip(trackNumber) {
 
 // ----- F-058: Loop Roll + Beat Jump -----
 function startRoll(trackNumber, bars) {
+    const transport = (trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport;
     const loopState = trackNumber === 1 ? loopState1 : loopState2;
     const rollState = trackNumber === 1 ? rollState1 : rollState2;
     const audioEl   = trackNumber === 1 ? audioElement1 : audioElement2;
@@ -7947,6 +8013,7 @@ function startRoll(trackNumber, bars) {
 
     // Save previous loop state
     rollState.prevEnabled = loopState.enabled;
+    rollState.prevReverse = loopState.reverse;
     rollState.prevStart   = loopState.start;
     rollState.prevEnd     = loopState.end;
     rollState.active      = true;
@@ -7954,16 +8021,17 @@ function startRoll(trackNumber, bars) {
     // Start slip tracking from current position
     const slipSt = trackNumber === 1 ? slipState1 : slipState2;
     slipSt.enabled        = true;
-    slipSt.startAudioTime = audioEl.currentTime;
+    slipSt.startAudioTime = transport?.positionAt() ?? audioEl.currentTime;
+    transport?.beginSlip();
     slipSt.startWallMs    = Date.now();
 
     // Compute roll loop boundaries
     const rollDuration = bars * 4 * (60 / bg.bpm);
-    const rollStart    = snapTimeForTrack(audioEl.currentTime, trackNumber);
+    const rollStart    = snapTimeForTrack(transport?.positionAt() ?? audioEl.currentTime, trackNumber);
     const rollEnd      = Math.min(rollStart + rollDuration, audioEl.duration - 0.05);
 
     // Seek to rollStart if playhead is outside the window
-    if (audioEl.currentTime < rollStart || audioEl.currentTime >= rollEnd) {
+    if (!transport && (audioEl.currentTime < rollStart || audioEl.currentTime >= rollEnd)) {
         audioEl.currentTime = rollStart;
     }
 
@@ -7972,6 +8040,7 @@ function startRoll(trackNumber, bars) {
     loopState.end     = rollEnd;
     loopState.enabled = true;
     loopState.reverse = false;
+    if (transport) { syncStemLoop(trackNumber); transport.seek(rollStart); }
     lBtn.classList.add('active');
     updateLoopMarkersAfterZoom(trackNumber);
 }
@@ -7989,6 +8058,7 @@ function endRoll(trackNumber) {
 
     // Restore pre-roll loop state
     loopState.enabled = rollState.prevEnabled;
+    loopState.reverse = rollState.prevReverse;
     loopState.start   = rollState.prevStart;
     loopState.end     = rollState.prevEnd;
     lBtn.classList.toggle('active', rollState.prevEnabled);
@@ -8007,6 +8077,7 @@ function endRoll(trackNumber) {
 }
 
 function doBeatJump(trackNumber, beats) {
+    const transport = (trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport;
     const audioEl   = trackNumber === 1 ? audioElement1 : audioElement2;
     const bg        = trackNumber === 1 ? beatGrid1 : beatGrid2;
     const loopState = trackNumber === 1 ? loopState1 : loopState2;
@@ -8014,9 +8085,9 @@ function doBeatJump(trackNumber, beats) {
     if (!audioEl.duration || bg.bpm <= 0) return;
 
     const delta   = beats * bg.getBeatInterval();
-    const rawTime = audioEl.currentTime + delta;
+    const rawTime = (transport?.positionAt() ?? audioEl.currentTime) + delta;
     const newTime = Math.min(Math.max(0, rawTime), audioEl.duration - 0.05);
-    audioEl.currentTime = snapTimeForTrack(newTime, trackNumber);
+    if (!transport) audioEl.currentTime = snapTimeForTrack(newTime, trackNumber);
 
     // Shift active loop region so it follows the jump
     if (loopState.enabled && loopState.start !== null && loopState.end !== null) {
@@ -8024,6 +8095,7 @@ function doBeatJump(trackNumber, beats) {
         loopState.end   = Math.min(audioEl.duration - 0.05, loopState.end + delta);
         updateLoopMarkersAfterZoom(trackNumber);
     }
+    if (transport) { syncStemLoop(trackNumber); transport.seek(snapTimeForTrack(newTime, trackNumber)); }
 }
 
 function initLoopRollAndJump(trackNumber) {
@@ -8232,6 +8304,9 @@ function updatePreciseLoopInputs(trackNumber) {
 
 // Export stem (full track with effects)
 async function exportStem(trackNumber) {
+    if ((trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport) {
+        alert('Stem deck export is not integrated yet. Return to normal deck playback to export the original.'); return;
+    }
     const audioElement = trackNumber === 1 ? audioElement1 : audioElement2;
     const fileName = trackNumber === 1 ? fileName1.textContent : fileName2.textContent;
     
@@ -8355,6 +8430,9 @@ async function exportStem(trackNumber) {
 
 // Export loop region
 async function exportLoop(trackNumber) {
+    if ((trackNumber === 1 ? playbackController1 : playbackController2)?.stemTransport) {
+        alert('Stem loop export is not integrated yet. Return to normal deck playback to export the original.'); return;
+    }
     const audioElement = trackNumber === 1 ? audioElement1 : audioElement2;
     const loopState = trackNumber === 1 ? loopState1 : loopState2;
     const fileName = trackNumber === 1 ? fileName1.textContent : fileName2.textContent;
@@ -9373,8 +9451,31 @@ if (!sequencer) {
     console.log('✅ Sequencer UI initialized; audio routing deferred');
 }
 
+const deckStemPanels = [1, 2].map(number => new DeckStemPreparation(number, () => {
+    const controller = number === 1 ? playbackController1 : playbackController2;
+    const manager = number === 1 ? bufferManager1 : bufferManager2;
+    const element = number === 1 ? audioElement1 : audioElement2;
+    const loop = number === 1 ? loopState1 : loopState2;
+    const slip = number === 1 ? slipState1 : slipState2;
+    return { controller, buffer: manager?.buffers.get(`track${number}`)?.original,
+        destination: number === 1 ? gain1 : gain2, loop,
+        pitchAvailable: !!(number === 1 ? pitchShifter1 : pitchShifter2),
+        transform: () => applyStemTransform(number),
+        updateProgress: number === 1 ? updateWaveformProgress1 : updateWaveformProgress2,
+        cacheAudio: sequencer.stemPreparation.cache?.checked,
+        preparing: sequencer.stemPreparation.busy || deckStemPanels.some(panel => panel.busy),
+        compatible: element.paused && !controller?.isPlaying && !controller?.bufferSourceStarted && !loop.reverse && !slip.enabled &&
+            !window[`tabCaptureState${number}`]?.isTabCapture && !sequencer.isPlaying && !sequencer.isRecording &&
+            recordingState.mediaRecorder?.state !== 'recording' &&
+            Number(document.getElementById(`tempoSlider${number}`).value) === 1 &&
+            Number(document.getElementById(`stretchSlider${number}`).value) === 1 &&
+            Number(document.getElementById(`pitchSlider${number}`).value) === 0 };
+}, sequencer.stemPreparation.service));
+sequencer.stemPreparation.externalBusy = () => deckStemPanels.some(panel => panel.busy);
+
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
+    deckStemPanels.forEach(panel => panel.destroy());
     playbackController1?.destroy();
     playbackController2?.destroy();
     sidechainCompressor?.destroy();

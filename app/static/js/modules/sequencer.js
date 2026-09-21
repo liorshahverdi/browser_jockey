@@ -5,11 +5,15 @@
 
 import { detectBPM } from './audio-utils.js';
 import { IndexedDBManager } from './indexeddb-manager.js';
+import { attachStemImport } from './stem-import.js';
+import { SequencerStemPreparation, stemPlacementAudible, syncStemPlacements, drawPlacementWaveform } from './stem-preparation.js';
 
 export class Sequencer {
     constructor(audioContext) {
         this.audioContext = audioContext;
         this.clips = new Map(); // Available clips from loaded tracks
+        this.stemGroups = new Map();
+        this.stemPreparation = new SequencerStemPreparation(this);
         this.sequencerTracks = []; // Sequencer tracks with clips
         this.currentBPM = 120;
         this.numberOfBars = 8;
@@ -308,6 +312,8 @@ export class Sequencer {
         
         // File upload
         this.sequencerAudioUpload?.addEventListener('change', (e) => this.handleFileUpload(e));
+        attachStemImport(this);
+        this.stemPreparation.mount();
         
         // Drag and drop for clips panel
         this.setupDragAndDrop();
@@ -642,7 +648,7 @@ export class Sequencer {
                 const clipWidthPx = parseFloat(clipElement.style.width);
                 
                 if (sourceClip && sourceClip.audioBuffer && clipWidthPx > 0) {
-                    this.drawWaveform(clipElement, sourceClip.audioBuffer, clipWidthPx);
+                    drawPlacementWaveform(this, placedClip, clipWidthPx);
                 }
             });
         });
@@ -922,19 +928,19 @@ export class Sequencer {
                 const sourceClip = placedClip.sourceClip;
                 
                 // Recalculate position and width based on new zoom
-                const pixelPosition = placedClip.pixelPosition || (placedClip.barPosition * this.baseBarWidth);
-                const newLeft = (pixelPosition / this.baseBarWidth) * this.barWidth;
+                const newLeft = placedClip.barPosition * this.barWidth;
+                placedClip.pixelPosition = newLeft;
                 
                 // Recalculate width
                 const secondsPerBar = (60 / this.currentBPM) * 4;
-                const clipWidthInBars = sourceClip.duration / secondsPerBar;
+                const clipWidthInBars = (sourceClip.duration - (placedClip.trimStart || 0) - (placedClip.trimEnd || 0)) / secondsPerBar;
                 const clipWidthPx = clipWidthInBars * this.barWidth;
                 
                 clipElement.style.left = `${newLeft}px`;
                 clipElement.style.width = `${clipWidthPx}px`;
                 
                 // Redraw waveform with new size
-                this.drawWaveform(clipElement, sourceClip.audioBuffer, clipWidthPx);
+                drawPlacementWaveform(this, placedClip, clipWidthPx);
             });
             
             // Expand timeline to fit all clips after zoom
@@ -1141,6 +1147,7 @@ export class Sequencer {
             
             track.element.remove();
             this.sequencerTracks.splice(index, 1);
+            this.stemPreparation?.restore();
         }
     }
     
@@ -1194,7 +1201,7 @@ export class Sequencer {
         
         // Calculate clip width based on duration and BPM
         const secondsPerBar = (60 / this.currentBPM) * 4; // Assuming 4/4 time
-        const clipWidthInBars = clip.duration / secondsPerBar;
+        const clipWidthInBars = (clip.duration - (options.trimStart ?? 0) - (options.trimEnd ?? 0)) / secondsPerBar;
         const clipWidthPx = clipWidthInBars * this.barWidth;
         
         // No constraints - track extends infinitely
@@ -1203,7 +1210,7 @@ export class Sequencer {
         clipElement.style.left = `${pixelPosition}px`;
         clipElement.style.width = `${clipWidthPx}px`;
         
-        const clipId = options.id || `placed-clip-${Date.now()}`;
+        const clipId = options.id || `placed-clip-${crypto.randomUUID()}`;
         clipElement.dataset.clipId = clipId;
         clipElement.dataset.sourceClipId = clip.id;
         
@@ -1219,7 +1226,7 @@ export class Sequencer {
         clipElement.appendChild(contentDiv);
         
         // Draw waveform with actual clip width
-        this.drawWaveform(clipElement, clip.audioBuffer, clipWidthPx);
+        this.drawWaveform(clipElement, clip.audioBuffer, clipWidthPx, options.trimStart ?? 0, options.trimEnd ?? 0);
         
         // Add click handler for selecting clip to apply effects
         clipElement.addEventListener('click', (e) => {
@@ -1229,7 +1236,7 @@ export class Sequencer {
                     id: clipId,
                     name: clip.name,
                     duration: clip.duration,
-                    sourceClipId: clip.id
+                    sourceClipId: (track.clips.find(p => p.id === clipId)?.sourceClip || clip).id
                 };
                 this.selectClip(clipElement, clipData);
                 e.stopPropagation();
@@ -1244,9 +1251,7 @@ export class Sequencer {
         // Ensure timeline is wide enough to contain this clip
         this.expandTimelineToFitClips(timeline);
         
-        // Auto-zoom to fit the longest track if this clip is long
-        this.autoZoomToFitLongestTrack();
-        
+        // Store position before auto-zoom changes the pixel-to-bar mapping.
         // Store pixel position for accurate sequencing
         const barPosition = pixelPosition / this.barWidth;
         track.clips.push({
@@ -1256,8 +1261,12 @@ export class Sequencer {
             pixelPosition: pixelPosition,
             element: clipElement,
             trimStart: options.trimStart ?? 0, // Trim from start in seconds
-            trimEnd: options.trimEnd ?? 0      // Trim from end in seconds
+            trimEnd: options.trimEnd ?? 0,     // Trim from end in seconds
+            stemGroupId: options.stemGroupId || null,
+            stemRole: options.stemRole || null
         });
+        this.stemPreparation?.decorate(track.clips.at(-1));
+        this.autoZoomToFitLongestTrack();
     }
     
     expandTimelineToFitClips(timeline) {
@@ -1489,6 +1498,7 @@ export class Sequencer {
                     if (placedClip) {
                         placedClip.pixelPosition = parseInt(clipElement.style.left);
                         placedClip.barPosition = placedClip.pixelPosition / this.barWidth;
+                        syncStemPlacements(this, placedClip);
                         console.log(`✂️ Clip trimmed - Start: ${placedClip.trimStart.toFixed(2)}s, End: ${placedClip.trimEnd.toFixed(2)}s`);
                     }
                 }
@@ -1515,6 +1525,7 @@ export class Sequencer {
                     if (placedClip) {
                         placedClip.barPosition = barPosition;
                         placedClip.pixelPosition = pixelPosition;
+                        syncStemPlacements(this, placedClip);
                     }
                 }
             }
@@ -1528,6 +1539,7 @@ export class Sequencer {
             );
             if (track) {
                 track.clips = track.clips.filter(c => c.element !== clipElement);
+                this.stemPreparation?.restore();
             }
         });
     }
@@ -1665,9 +1677,9 @@ export class Sequencer {
         return snappedPosition;
     }
     
-    addClip(id, name, audioBuffer, duration, startTime = 0, endTime = null) {
-        // Detect BPM
-        const detectedBPM = detectBPM(audioBuffer);
+    addClip(id, name, audioBuffer, duration, startTime = 0, endTime = null, options = {}) {
+        // Aligned stem imports must not independently infer/stretch their tempos.
+        const detectedBPM = options.detectTempo === false ? 0 : detectBPM(audioBuffer);
         
         const clip = {
             id: id,
@@ -1686,6 +1698,7 @@ export class Sequencer {
         };
         
         this.clips.set(id, clip);
+        this.stemPreparation?.invalidate();
         this.updateClipsList();
         
         console.log(`📋 Added clip: ${name}, BPM: ${detectedBPM || 'unknown'}`);
@@ -1771,6 +1784,7 @@ export class Sequencer {
                     clipElement.classList.remove('dragging');
                 });
                 
+                if (this.stemPreparation && !clip.stemAsset) clipElement.appendChild(this.stemPreparation.button(clip));
                 this.clipsList.appendChild(clipElement);
             });
         }
@@ -1870,8 +1884,9 @@ export class Sequencer {
             if (hasSolo && !track.solo) return;
             
             track.clips.forEach(placedClip => {
+                if (!stemPlacementAudible(this, placedClip)) return;
                 const clipStartTime = placedClip.barPosition * secondsPerBar;
-                const clipEndTime = clipStartTime + (placedClip.sourceClip.duration || 0);
+                const clipEndTime = clipStartTime + (placedClip.sourceClip.duration || 0) - (placedClip.trimStart || 0) - (placedClip.trimEnd || 0);
                 
                 // Only play clips that fall within the playback range
                 if (clipStartTime >= playbackStartOffset + playbackDuration) return; // Clip starts after loop end
@@ -2009,7 +2024,7 @@ export class Sequencer {
                     
                     // Calculate how much of the clip to play within the loop range
                     const clipMaxDuration = Math.min(
-                        duration - trimStart,
+                        duration - trimStart - clipOffset,
                         playbackDuration - (clipStartTime - playbackStartOffset - clipOffset)
                     );
                     
@@ -2018,7 +2033,7 @@ export class Sequencer {
                     // Account for trim points
                     const trimStart = placedClip.trimStart || 0;
                     const trimEnd = placedClip.trimEnd || 0;
-                    const clipDuration = source.buffer.duration;
+                    const clipDuration = placedClip.sourceClip.duration || source.buffer.duration;
                     const trimmedDuration = clipDuration - trimStart - trimEnd;
                     
                     const maxDuration = playbackDuration - (clipStartTime - playbackStartOffset - clipOffset);
@@ -2026,11 +2041,9 @@ export class Sequencer {
                     
                     const startOffset = trimStart + clipOffset;
                     
-                    if (startOffset > 0 || playDuration < clipDuration) {
-                        source.start(scheduleTime, startOffset, playDuration);
-                    } else {
-                        source.start(scheduleTime);
-                    }
+                    // Explicit duration also bounds a region beginning at frame zero
+                    // when its fullBuffer is longer than the selected source clip.
+                    source.start(scheduleTime, startOffset, playDuration);
                 }
                 
                 // Store source for stopping
@@ -2760,6 +2773,7 @@ export class Sequencer {
             const clipIndex = track.clips.findIndex(c => c.id === clipData.id);
             if (clipIndex !== -1) {
                 track.clips.splice(clipIndex, 1);
+                this.stemPreparation?.restore();
                 console.log(`🗑️ Removed clip "${clipData.name}" from track ${trackIndex + 1}`);
             }
             
@@ -4055,7 +4069,8 @@ export class Sequencer {
      */
     serializeProject() {
         const projectData = {
-            version: '1.0',
+            version: '1.1',
+            stemGroups: Array.from(this.stemGroups?.values() || []),
             name: this.currentProjectId,
             bpm: this.currentBPM,
             numberOfBars: this.numberOfBars,
@@ -4079,7 +4094,8 @@ export class Sequencer {
                 manualStretch: clip.manualStretch,
                 manualPitch: clip.manualPitch,
                 autoTimestretched: clip.autoTimestretched,
-                renderingStatus: clip.renderingStatus
+                renderingStatus: clip.renderingStatus,
+                stemAsset: clip.stemAsset || null
             });
         });
 
@@ -4104,7 +4120,9 @@ export class Sequencer {
                     startBar: placedClip.barPosition ?? ((placedClip.pixelPosition || 0) / this.barWidth),
                     duration: placedClip.sourceClip?.duration ?? placedClip.duration ?? 0,
                     trimStart: placedClip.trimStart ?? 0,
-                    trimEnd: placedClip.trimEnd ?? 0
+                    trimEnd: placedClip.trimEnd ?? 0,
+                    stemGroupId: placedClip.stemGroupId || null,
+                    stemRole: placedClip.stemRole || null
                 });
             });
 
@@ -4147,7 +4165,10 @@ export class Sequencer {
 
         } catch (error) {
             console.error('❌ Failed to save project:', error);
-            alert('Failed to save project: ' + error.message);
+            const reason = error.name === 'QuotaExceededError'
+                ? 'Browser storage quota exceeded. Large projects may not fit in private browsing, even when the storage estimate looks sufficient. Use a normal browser window with available storage and keep your source/stem WAV backups.'
+                : (error.message || error.name || String(error));
+            alert('Failed to save project: ' + reason);
         }
     }
 
@@ -4159,10 +4180,17 @@ export class Sequencer {
         try {
             console.log(`📂 Loading project: ${projectId}...`);
 
+            // Invalidate preparation before replacing its source objects.
+            this.stemPreparation?.cancel();
+            this.stop?.();
             // Load project metadata
             const projectData = await this.dbManager.loadProject(projectId);
+            this.stemGroups = new Map((projectData.stemGroups || []).map(group => [group.id, group]));
 
             // Clear current state, including any existing track DOM nodes.
+            for (const track of this.sequencerTracks) {
+                try { track.gainNode?.disconnect(); } catch (_) { /* already detached */ }
+            }
             this.clips.clear();
             this.sequencerTracks = [];
             if (this.sequencerTracksContainer) {
@@ -4182,10 +4210,12 @@ export class Sequencer {
             if (this.zoomSlider) this.zoomSlider.value = this.zoomLevel * 100;
             if (this.zoomValue) this.zoomValue.textContent = `${Math.round(this.zoomLevel * 100)}%`;
 
+            // Restore even before the main app has opened its shared live context.
+            const bufferContext = this.audioContext || new OfflineAudioContext(2, 1, 44100);
             // Load audio buffers and restore source clips.
             for (const clipData of projectData.clips || []) {
                 try {
-                    const audioBuffer = await this.dbManager.loadAudioBuffer(clipData.id, this.audioContext);
+                    const audioBuffer = await this.dbManager.loadAudioBuffer(clipData.id, bufferContext);
                     
                     const clip = {
                         id: clipData.id,
@@ -4200,7 +4230,8 @@ export class Sequencer {
                         manualStretch: clipData.manualStretch || 1.0,
                         manualPitch: clipData.manualPitch || 0,
                         autoTimestretched: clipData.autoTimestretched || false,
-                        renderingStatus: clipData.renderingStatus || 'pending'
+                        renderingStatus: clipData.renderingStatus || 'pending',
+                        stemAsset: clipData.stemAsset || null
                     };
 
                     this.clips.set(clip.id, clip);
@@ -4238,7 +4269,9 @@ export class Sequencer {
                         this.addClipToTrack(track.id, clip, pixelPosition, {
                             id: placement.id,
                             trimStart: placement.trimStart ?? 0,
-                            trimEnd: placement.trimEnd ?? 0
+                            trimEnd: placement.trimEnd ?? 0,
+                            stemGroupId: placement.stemGroupId,
+                            stemRole: placement.stemRole
                         });
                     });
                 });
@@ -4247,6 +4280,7 @@ export class Sequencer {
             this.updateTimelineRuler();
             this.updateAllTrackTimelines();
             this.currentProjectId = projectId;
+            this.stemPreparation?.restore();
 
             console.log('✅ Project loaded successfully');
             alert(`✅ Project "${projectId}" loaded!`);
@@ -4424,6 +4458,7 @@ export class Sequencer {
     }
 
     destroy() {
+        this.stemPreparation?.destroy();
         this.stop();
         if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
             try { this.mediaRecorder.stop(); } catch (_) { /* already stopped */ }

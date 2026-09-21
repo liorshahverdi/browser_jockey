@@ -10,6 +10,18 @@ A dual-track DJ mixing web application with advanced multi-track sequencer, inde
 
 **Current release:** v3.33.0. Active work is focused on stabilization: deterministic audio-resource lifecycle ownership, CI-gated GitHub Pages deployment, and reduction of `app.js` complexity.
 
+## Experimental stem workflow (unreleased)
+
+The `spike/browser-local-stem-separation` branch supports **direct sequencer integration** and **experimental shared-clock deck stem playback**:
+
+- Use **Prepare stems** on a sequencer source or placement, including audio loaded from either deck. The existing local Worker prepares drums, bass, other and vocals without WAV download/re-import.
+- Results form a linked group at the source position: four stem lanes and a retained original, with exclusive original/stems playback, linked move/trim edits and browser project persistence.
+- Optional content/model-keyed audio caching reuses results across sources, with a **1 GiB** WAV budget, oldest-used eviction and explicit cleanup. Loaded source regions can be up to **10 minutes**; CPU processing may take tens of minutes and substantial memory.
+- The standalone `stem-separation.html` page and manual WAV import remain available (10 minutes / 256 MiB file limits). Manual import still creates independent lanes at zero, not linked groups.
+- Both decks now offer **Prepare deck stems**, shared-clock play/pause/stop/seek/A–B loops, original/stems switching and stem gain/mute/solo through the existing fader/effects/master path. Reverse loops, cues, slip/roll/beat-jump and tempo/pitch/stretch controls now use the stem transport; transforms require the existing pitch processor. Track/loop file exports remain locked; **Return to normal deck** restores ordinary playback. Musical transform quality, exhaustive routing and full-song deck stress remain unverified.
+
+This is not a v3.33.0 release announcement or confirmation of a live-site deployment. See the **[stem user guide](docs/guides/STEM_SEPARATION_GUIDE.md)** for setup, current limits and troubleshooting, and the [technical spike report](docs/STEM_SEPARATION_SPIKE.md) for evidence. Restart the static preview server after code updates; a browser refresh alone does not rebuild its copied assets.
+
 ## Recent Updates
 
 - **Unreleased stabilization**: Shared `AudioContext` lifecycle owner, named resource scopes, deterministic teardown, Lo-fi Station, oscilloscope fullscreen, and expanded Python/Node/Playwright CI coverage
@@ -210,7 +222,7 @@ See [CHANGELOG.md](CHANGELOG.md) for complete version history.
   - 📥 Load recordings back to tracks for layering
   - 🧭 Captures the post-master `gainMaster` signal; see [Audio Signal Flow](AUDIO_GRAPH.md) for the exact Web Audio graph
   - **NEW**: Records tab capture audio with all effects!
-- 💾 **Export** - Export full stems or loop regions as WAV or MP3 files
+- 💾 **Deck Export** - Export a full deck or loop region as WAV or MP3. This existing export does not perform AI instrument separation; see the separate experimental stem workflow above.
 - 🎵 **Format Options** - Choose between WAV (lossless) or MP3 (compressed 128kbps) export
 - 📊 **3D Visualization** - Real-time WebGL visualization with Three.js (Circle/Bars/Sphere modes)
 - 〰️ **XY Oscilloscope** - Lissajous mode visualization with Cartesian coordinates
@@ -458,7 +470,7 @@ browser_jockey/
 - **Format Selection**: Choose export format for each track
   - **WAV (lossless)**: Uncompressed, high-quality audio (~30 MB for 3-min track)
   - **MP3 (compressed)**: 128 kbps encoding (~3 MB for 3-min track)
-- **Export Stem**: Save full track with all effects applied
+- **Export Stem**: Export the loaded deck's full track; this is deck rendering, not AI vocals/drums/bass separation
 - **Export Loop**: Save loop region with all effects applied
 - **Use Cases**:
   - WAV: Professional production, mastering, further processing

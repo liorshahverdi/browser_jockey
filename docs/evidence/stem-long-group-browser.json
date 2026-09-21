@@ -1,0 +1,67 @@
+{
+  "scope": "Real pre-generated WAVs; inference replaced at Worker boundary. Direct insertion and project PCM save/reload are real.",
+  "source": "sights_dennis_ferrer_remix.wav",
+  "frames": 18604599,
+  "duration": 421.8729931972789,
+  "insertedMs": 3026,
+  "savedMs": 5367,
+  "totalMs": 8468,
+  "group": {
+    "mode": "stems",
+    "metadata": {
+      "version": 1,
+      "pipeline": "htdemucs-core-overlap-v1",
+      "sourceHash": "cab1b4321d9ff95b25557f4992a503f3aedc4baa5249bf309ce750a1de0beee7",
+      "model": {
+        "id": "StemSplitio/htdemucs-onnx",
+        "revision": "d54ed9eb60e258ea82131c6ee14578628816456a",
+        "sha256": "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a"
+      },
+      "sampleRate": 44100,
+      "frames": 18604599,
+      "channels": 2,
+      "alignment": "sample-zero",
+      "names": [
+        "drums",
+        "bass",
+        "other",
+        "vocals"
+      ]
+    }
+  },
+  "stored": [
+    {
+      "channels": 2,
+      "lengths": [
+        18604599,
+        18604599
+      ],
+      "rate": 44100
+    },
+    {
+      "channels": 2,
+      "lengths": [
+        18604599,
+        18604599
+      ],
+      "rate": 44100
+    },
+    {
+      "channels": 2,
+      "lengths": [
+        18604599,
+        18604599
+      ],
+      "rate": 44100
+    },
+    {
+      "channels": 2,
+      "lengths": [
+        18604599,
+        18604599
+      ],
+      "rate": 44100
+    }
+  ],
+  "nonGet": []
+}

@@ -1,0 +1,31 @@
+{
+  "fixture": "generated 4-second stereo 220 Hz tone",
+  "elapsedMs": 30995,
+  "metadata": {
+    "version": 1,
+    "pipeline": "htdemucs-core-overlap-v1",
+    "sourceHash": "cfa67af950442fc03ce4db7fac4f94c8c5243c7202a25c5a2fb5f7ea43efa3e3",
+    "model": {
+      "id": "StemSplitio/htdemucs-onnx",
+      "revision": "d54ed9eb60e258ea82131c6ee14578628816456a",
+      "sha256": "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a"
+    },
+    "sampleRate": 44100,
+    "frames": 176400,
+    "channels": 2,
+    "alignment": "sample-zero",
+    "names": [
+      "drums",
+      "bass",
+      "other",
+      "vocals"
+    ]
+  },
+  "durations": [
+    4,
+    4,
+    4,
+    4
+  ],
+  "nonGet": []
+}

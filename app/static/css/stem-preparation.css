@@ -1,0 +1,13 @@
+.stem-preparation-controls { padding: .6rem; border: 1px solid #737393; border-radius: 5px; font-size: .85rem; }
+.stem-preparation-controls label { display: block; margin-bottom: .5rem; }
+.stem-preparation-controls button, .prepare-stems-button { background: #272744; color: #fff; border: 1px solid #9696c4; border-radius: 4px; padding: .25rem .4rem; cursor: pointer; }
+.stem-preparation-controls button:disabled { opacity: .5; cursor: default; }
+.timeline-clip .prepare-stems-button { position: absolute; z-index: 5; right: 7px; bottom: 1px; font-size: 10px; line-height: 12px; padding: 1px 3px; }
+.clip-item .prepare-stems-button { margin-left: .4rem; font-size: 11px; }
+.deck-stem-panel { margin: .5rem 0; }
+.deck-stem-panel > strong { display: block; margin-bottom: .3rem; }
+.deck-stem-panel button { margin: .15rem; }
+.deck-stem-row { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin: .3rem 0; }
+.deck-stem-row > span { width: 4rem; }
+.deck-stem-row input[type="range"] { flex: 1; min-width: 4rem; max-width: 10rem; }
+.deck-stem-row label { display: inline-flex; align-items: center; gap: .2rem; margin: 0; }

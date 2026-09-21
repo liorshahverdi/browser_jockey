@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stem Separation Spike — Browser Jockey</title>
+  <link rel="stylesheet" href="./app/static/css/stem-spike.css">
+</head>
+<body>
+<main>
+  <a href="./index.html">← Browser Jockey</a>
+  <h1>Browser-local stem separation <span>Experimental</span></h1>
+  <p>This isolated spike tests whether a static GitHub Pages site can separate audio into vocals, drums, bass and other accompaniment. It does not modify the mixer or sequencer.</p>
+  <section aria-labelledby="limits-title">
+    <h2 id="limits-title">Before you start</h2>
+    <ul>
+      <li>Desktop recommended. Choose a <strong>7.8-second preview</strong> or a full song up to <strong>10 minutes / 256 MiB</strong>. Full songs use overlapping windows; not live separation.</li>
+      <li>First run downloads a <strong>165.6 MB model</strong> plus ONNX runtime files. Processing may use <strong>over 2 GB RAM</strong> and take minutes.</li>
+      <li>Completed chunks are collected as WAV Blobs rather than full-length PCM stem arrays. Source decoding and output storage still grow with song length; low-memory devices can still fail.</li>
+      <li>Your audio stays in this browser. Downloads contact Hugging Face and jsDelivr, which receive ordinary network metadata, but no audio upload.</li>
+      <li>Keep this tab open. Background tabs can be suspended. Do not run during a live performance.</li>
+      <li>Separation is approximate: bleed and artifacts are expected. Piano and other accompaniment usually stay in “other”; bass means a bass instrument, not every low-frequency note.</li>
+    </ul>
+    <p>Model: <a href="https://huggingface.co/StemSplitio/htdemucs-onnx" rel="noreferrer">HT-Demucs four-stem ONNX</a> (publisher declares MIT); <a href="./app/static/stem-spike-NOTICES.txt">attribution and licenses</a>. We verify pinned model size and SHA-256 before use.</p>
+  </section>
+  <section aria-labelledby="cap-title">
+    <h2 id="cap-title">Device check</h2>
+    <pre id="capabilities" aria-live="polite">Checking local worker support…</pre>
+    <p>No model or runtime is downloaded until you explicitly start. WASM uses one thread: no special isolation headers required. WebGPU is experimental and may fall back to CPU for individual operators.</p>
+  </section>
+  <form id="separate-form">
+    <label for="audio-file">Audio file (mono/stereo, at most 256 MiB and 10 minutes)</label>
+    <input id="audio-file" type="file" accept="audio/*" required>
+    <label for="mode">Processing mode</label>
+    <select id="mode">
+      <option value="preview">Preview — 7.8 seconds</option>
+      <option value="full">Full song — overlapping chunks (may take many minutes)</option>
+    </select>
+    <label for="start-seconds">Preview start (seconds; ignored for full song)</label>
+    <input id="start-seconds" type="number" min="0" max="599.99" step="0.1" value="0" required>
+    <label for="backend">Execution backend</label>
+    <select id="backend">
+      <option value="wasm">CPU / single-thread WASM — compatibility baseline</option>
+      <option value="webgpu" id="gpu-option" disabled>WebGPU + CPU fallback — experimental</option>
+    </select>
+    <label class="check"><input id="cache-model" type="checkbox" checked> Cache the model on this device if storage permits</label>
+    <label class="check"><input id="consent" type="checkbox" required> I understand the download, memory and processing requirements</label>
+    <div class="buttons">
+      <button id="start" type="submit" disabled>Separate preview</button>
+      <button id="cancel" type="button" disabled>Cancel</button>
+      <button id="clear-cache" type="button">Delete cached model</button>
+    </div>
+  </form>
+  <section aria-labelledby="status-title">
+    <h2 id="status-title">Progress</h2>
+    <p id="status" role="status">Waiting for device check.</p>
+    <progress id="progress" max="1" value="0" aria-label="Download or chunk progress"></progress>
+    <p id="elapsed"></p>
+  </section>
+  <section id="results" aria-labelledby="results-title" hidden>
+    <h2 id="results-title">Separation results</h2>
+    <p>Audition one at a time. Downloads are aligned stereo 44.1 kHz Float32 WAVs, with no independent stem normalization. Turn your listening volume down before auditioning; peaks can exceed 0 dBFS.</p>
+    <div id="players"></div>
+    <h3>Use these stems in Browser Jockey</h3>
+    <p>Download drums, bass, other and vocals (not Original). In the <a href="./index.html" target="_blank" rel="noopener">main app</a>, open Sequencer → Import four aligned stems and select those four files from this run. They will start together on separate lanes. You can also load an individual WAV into Track 1 or Track 2 using its normal file picker; synchronized four-stem deck controls are not implemented yet. For long songs, download first, then close this preparation page before importing to release its output memory.</p>
+    <h3>Run diagnostics</h3>
+    <p>Reconstruction residual is not a measure of instrument isolation quality. Real-time factor below 1 means inference took less time than the exported audio duration; it excludes download and compilation.</p>
+    <pre id="diagnostics"></pre>
+    <a id="download-diagnostics">Download diagnostics JSON (does not include audio or filename)</a>
+  </section>
+  <p>Unsupported device? Separate elsewhere and import the resulting WAV stems through the sequencer's existing audio upload. No cloud-inference fallback is used here.</p>
+</main>
+<script type="module" src="./app/static/js/stem-spike/page.js"></script>
+</body>
+</html>

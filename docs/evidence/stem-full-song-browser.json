@@ -1,0 +1,56 @@
+{
+  "model": "StemSplitio/htdemucs-onnx",
+  "modelRevision": "d54ed9eb60e258ea82131c6ee14578628816456a",
+  "modelSha256": "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a",
+  "ortVersion": "1.30.0",
+  "requestedBackend": "wasm",
+  "compatibilityRepair": "external-istft-v1",
+  "coreNodes": 3724,
+  "synthesisMs": 11400.600000202656,
+  "providerPolicy": "single-thread WASM",
+  "crossOriginIsolated": false,
+  "wasmThreads": 1,
+  "cacheHit": false,
+  "sampleRate": 44100,
+  "frames": 9025461,
+  "modelFrames": 343980,
+  "mode": "full",
+  "chunks": 35,
+  "overlap": 0.25,
+  "sessionMs": 1509.199999988079,
+  "inferenceMs": 737875.5999999642,
+  "totalMs": 766600.5,
+  "realTimeFactor": 3.605390789456453,
+  "levels": {
+    "drums": {
+      "peak": 0.44720134139060974,
+      "rms": 0.04611743410333728
+    },
+    "bass": {
+      "peak": 0.21391937136650085,
+      "rms": 0.057943951537652846
+    },
+    "other": {
+      "peak": 0.28251340985298157,
+      "rms": 0.03628179799741671
+    },
+    "vocals": {
+      "peak": 0.3779451549053192,
+      "rms": 0.05152745010054855
+    }
+  },
+  "relativeResidualDb": -32.63718325917332,
+  "previewStartFrame": 0,
+  "pageElapsedMs": 767280.400000006,
+  "capabilities": {
+    "type": "capabilities",
+    "secure": true,
+    "webAssembly": true,
+    "webgpu": false,
+    "gpuError": null,
+    "crossOriginIsolated": false,
+    "wasmThreads": 1
+  },
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.7827.55 Safari/537.36",
+  "scope": "overlapping full-song inference; isolation quality requires listening"
+}

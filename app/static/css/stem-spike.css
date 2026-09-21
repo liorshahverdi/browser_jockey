@@ -1,0 +1,15 @@
+:root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #10141d; color: #e7edf8; }
+body { margin: 0; } main { max-width: 880px; margin: auto; padding: 24px; }
+a { color: #93c5fd; } h1 { line-height: 1.2; } h1 span { display: inline-block; font-size: .8rem; border: 1px solid #d9ac53; padding: 6px; color: #f8d27b; vertical-align: middle; }
+section, form { margin: 24px 0; padding: 20px; border: 1px solid #3c485e; border-radius: 10px; background: #182132; }
+h2 { margin-top: 0; } label { display: block; margin-top: 14px; }
+input, select, button { font: inherit; max-width: 100%; box-sizing: border-box; }
+input[type=number], select, button { padding: 9px; border-radius: 5px; border: 1px solid #73829a; background: #25354b; color: inherit; }
+button { cursor: pointer; } button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #f7cf75; outline-offset: 3px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.check { display: flex; align-items: baseline; gap: 10px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; } progress { width: 100%; }
+.player { border-top: 1px solid #3c485e; padding: 14px 0; } audio { display: block; width: 100%; margin: 8px 0; }
+[hidden] { display: none !important; }
+@media (max-width: 540px) { main { padding: 12px; } section, form { padding: 14px; } }

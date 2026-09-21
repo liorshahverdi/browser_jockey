@@ -1,5 +1,7 @@
 # Sequencer Feature
 
+This page describes the original sequencer workflow. The unreleased stem-import addition is documented below; later editing/zoom features have their own guides.
+
 ## Overview
 
 The sequencer feature allows you to arrange and layer audio clips from your loaded tracks in a timeline-based interface. You can create multi-track compositions by dragging and dropping clips onto a grid-based sequencer.
@@ -33,6 +35,14 @@ The sequencer feature allows you to arrange and layer audio clips from your load
 - **Mute**: Silence a specific track during playback
 - **Solo**: Play only this track (mutes all other tracks)
 - **Delete**: Remove a track from the sequencer
+
+## Experimental direct stem preparation (unreleased)
+
+Use **Prepare stems** on a source or timeline clip, including audio loaded in either deck. With sequencer playback/recording stopped, the shared service processes the raw source region (up to 10 minutes) locally and inserts four aligned stem lanes directly. No WAV handoff is required. Optional bounded browser audio caching avoids repeat inference for identical content/model versions.
+
+Direct preparation preserves placement position/trims and pins the original independently. The group schedules **original or stems**, never both within that group. Move/trim edits affect all group members; normal lane/clip/master controls still apply. Browser project Save/Load preserves the group, mode, audio and arrangement; JSON export alone is not an audio backup.
+
+The standalone preparation/WAV-export page and **Import four aligned stems** remain alternatives. Manual four-WAV imports still create independent lanes at time zero, without grouping or an original/stems switch. Track 1/2 now also support guarded forward/unity-rate stem playback; advanced transport and file-export parity remain pending. See the [stem user guide](../guides/STEM_SEPARATION_GUIDE.md) for consent, cache cleanup, limitations and exact manual filenames.
 
 ## How to Use
 

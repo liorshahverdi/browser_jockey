@@ -87,6 +87,21 @@ GitHub Pages deployment runs only after the complete test job succeeds.
 - Review CDN dependencies, pin versions, and introduce CSP/SRI where technically compatible.
 - Replace or isolate global prototype interception used by the Pattern Deck.
 
+## Experimental stem workflow — integration checkpoint
+
+The current branch now has **direct in-app sequencer preparation**, with owned Worker jobs, raw-source selection, versioned assets, an opt-in bounded cache, exclusive original/stems playback and linked position/trim persistence. The standalone/manual-import path remains available. Experimental shared-clock deck stem playback and advanced control wiring are also implemented; selected-mix file export remains restricted and musical transform quality is not yet validated.
+
+Continue in this order while retaining the stabilization gates above:
+
+1. Extend validation to a cold full-song inference-to-save run. The real 7:02 WAVs now pass direct group insertion/save/reload in a normal profile, but that boundary test skips inference; private-context quota failure is documented.
+2. Validate musical tempo/pitch/stretch quality, BPM-sync edge cases and full-song reverse/slip resource use on the now-wired deck transport. Keep transforms locked without the pitch processor and file exports locked until they use the selected stem mix.
+3. Integrate deck stems with owned effects/fader/master routing and recording/export resolution; prevent duplicate/bypass connections.
+4. Broaden real-music, chunk-boundary, device/memory and hardware WebGPU validation before production readiness claims.
+
+**Remaining completion criteria:** both decks operate as synchronized stem players with predictable routing/export and cleanup, and large in-app projects survive save/load within documented device/storage limits. Inference success and small-fixture group tests alone do not close those items.
+
+See the [user workflow](guides/STEM_SEPARATION_GUIDE.md), [technical evidence](STEM_SEPARATION_SPIKE.md), and [roadmap checkpoint](../FEATURE_ROADMAP.md#experimental-stem-workstream-unreleased).
+
 ## Feature-development rule
 
 Do not add another major instrument, effect, or workflow until Phases 1–3 remain green in CI and Phase 4 has at least established audio-graph lifecycle ownership. Bug fixes and small usability improvements may continue when accompanied by regression coverage.

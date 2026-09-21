@@ -5,7 +5,54 @@
  * and reverse playback (AudioBufferSourceNode) to eliminate aliasing.
  */
 
+import { StemDeckTransport } from './stem-deck-transport.js';
+
 export class PlaybackController {
+    attachStems(buffers) {
+        const transport = new StemDeckTransport(this.audioContext, buffers);
+        this.detachStems();
+        this.pause();
+        // Legacy forward-buffer pause does not necessarily retire its source.
+        // Explicitly remove it before connecting a mutually exclusive stem mix.
+        if (this.bufferSource) {
+            try { if (this.bufferSourceStarted) this.bufferSource.stop(); } catch (_) { /* ended */ }
+            this.bufferSource.disconnect(); this.bufferSource = null; this.bufferSourceStarted = false;
+        }
+        this.reverseStartTime = null; this.reverseStartOffset = 0;
+        this.currentPlaybackRate = 1;
+        this.mode = 'normal';
+        this.timestretchedBuffer = this.timestretchedBufferReversed = null;
+        this.stemTransport = transport;
+        this.stemMutedBefore = this.audioElement.muted;
+        this.audioElement.muted = true;
+        transport.connect(this.gainNode);
+        transport.setMode('stems');
+        transport.seek(this.audioElement.currentTime || 0);
+        this.stemSeek = () => {
+            if (Math.abs(this.audioElement.currentTime - transport.positionAt()) > .001) transport.seek(this.audioElement.currentTime);
+        };
+        // Dual-play commands still use the media element. Suppress that source
+        // and hand the request to the shared-clock transport instead.
+        this.stemPlay = () => {
+            if (this.audioElement.paused) return; // ignore a queued play event cancelled by pause
+            this.audioElement.pause(); this.play();
+        };
+        this.audioElement.addEventListener('seeking', this.stemSeek);
+        this.audioElement.addEventListener('play', this.stemPlay);
+    }
+    detachStems() {
+        if (!this.stemTransport) return;
+        const position = this.stemTransport.positionAt();
+        this.audioElement.removeEventListener('seeking', this.stemSeek);
+        this.audioElement.removeEventListener('play', this.stemPlay);
+        this.stemTransport.destroy(); this.stemTransport = null;
+        this.audioElement.pause(); this.audioElement.volume = 1;
+        this.audioElement.muted = this.stemMutedBefore;
+        this.audioElement.currentTime = position;
+        this.isPlaying = false; this.mode = 'normal'; this.onStemTransform = null;
+        this.timestretchedBuffer = this.timestretchedBufferReversed = null;
+    }
+
     constructor(audioContext, audioElement, effectChainInput, trackId) {
         this.audioContext = audioContext;
         this.audioElement = audioElement;
@@ -43,6 +90,7 @@ export class PlaybackController {
      * Switch to normal playback mode (MediaElementSourceNode or BufferSourceNode if timestretched)
      */
     switchToNormalMode() {
+        if (this.stemTransport) { this.stemTransport.setReverse(false); this.mode = 'normal'; return; }
         if (this.mode === 'normal') {
             console.log(`Already in normal mode for ${this.trackId}`);
             return;
@@ -121,6 +169,10 @@ export class PlaybackController {
      * @param {boolean} wasPlaying - Optional override for playing state (useful when switching from buffer playback)
      */
     switchToReverseMode(wasPlaying = null) {
+        if (this.stemTransport) {
+            // The stem transport owns the active loop (including temporary rolls).
+            this.stemTransport.setReverse(true); this.mode = 'reverse'; return;
+        }
         console.log(`🔄 switchToReverseMode called for ${this.trackId}, current mode: ${this.mode}`);
         
         if (this.mode === 'reverse') {
@@ -299,6 +351,7 @@ export class PlaybackController {
      * @param {number} positionInLoop - Current position within the loop (0 = loop start)
      */
     startForwardBufferPlayback(positionInLoop = 0) {
+        if (this.stemTransport) return; // never substitute an old original-only render
         console.log(`🔧 startForwardBufferPlayback called for ${this.trackId}, positionInLoop: ${positionInLoop.toFixed(2)}s`);
         
         if (!this.timestretchedBuffer) {
@@ -369,6 +422,7 @@ export class PlaybackController {
      */
     play() {
         this.isPlaying = true;
+        if (this.stemTransport) { this.stemTransport.play(); this.isPlaying = this.stemTransport.playing; return; }
         
         if (this.mode === 'normal') {
             this.audioElement.play().catch(e => {
@@ -391,6 +445,7 @@ export class PlaybackController {
      */
     pause() {
         this.isPlaying = false;
+        if (this.stemTransport) { this.audioElement.pause(); this.stemTransport.pause(); this.isPlaying = false; return; }
         
         if (this.mode === 'normal') {
             this.audioElement.pause();
@@ -442,6 +497,7 @@ export class PlaybackController {
      * Stop all playback
      */
     stop() {
+        if (this.stemTransport) { this.stemTransport.stop(); this.isPlaying = false; return; }
         this.pause();
         
         if (this.mode === 'normal') {
@@ -457,6 +513,11 @@ export class PlaybackController {
      * @param {number} end - Loop end time in seconds
      */
     setLoopPoints(start, end) {
+        if (this.stemTransport) {
+            this.stemTransport.setLoop(start, end);
+            this.loopStart = start; this.loopEnd = end;
+            return;
+        }
         this.loopStart = start;
         this.loopEnd = end;
         
@@ -503,6 +564,7 @@ export class PlaybackController {
      * @param {number} rate - Playback rate (1.0 = normal speed)
      */
     setPlaybackRate(rate) {
+        if (this.stemTransport) { this.onStemTransform?.(); return; }
         this.currentPlaybackRate = rate;
         
         // Apply to buffer source if it exists (both forward and reverse modes)
@@ -533,6 +595,7 @@ export class PlaybackController {
      * @returns {number} Current position in seconds
      */
     getCurrentTime() {
+        if (this.stemTransport) return this.stemTransport.positionAt();
         // If using buffer source (timestretched or reverse)
         if (this.reverseStartTime !== null && this.loopStart !== null && this.loopEnd !== null) {
             const currentTime = this.audioContext.currentTime;
@@ -572,6 +635,7 @@ export class PlaybackController {
      * Clean up resources
      */
     destroy() {
+        this.detachStems();
         if (this.bufferSource) {
             try {
                 if (this.bufferSourceStarted) {

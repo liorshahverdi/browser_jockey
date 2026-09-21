@@ -1,0 +1,12 @@
+# Analyze maintained sources, not release copies, dependency code, or evidence.
+.git/
+.venv/
+venv/
+node_modules/
+dist/
+current-release/
+.ci-site/
+test-results/
+playwright-report/
+graphify-out/
+__pycache__/

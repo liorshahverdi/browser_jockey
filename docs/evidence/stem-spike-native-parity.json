@@ -1,0 +1,10 @@
+{
+  "modelSha256": "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a",
+  "coreSha256": "1dabd8d94bcda5cd6caa0a4ceb8e9a7c11745d82b2023f0f6d673d9af1e501aa",
+  "nativeRuntime": "1.30.0",
+  "signal": "1 second stereo 220/440 Hz, zero-padded to 7.8 seconds",
+  "maximumAbsoluteDifference": 2.899765968322754e-05,
+  "relativeRmsDb": -82.88245004747853,
+  "seconds": 20.56660304198158,
+  "scope": "Original ONNX vs extracted neural graph plus JavaScript inverse FFT; not perceptual quality"
+}

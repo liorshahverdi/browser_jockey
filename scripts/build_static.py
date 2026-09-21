@@ -14,6 +14,10 @@ def main():
 
     (DIST / "app" / "static").mkdir(parents=True)
     shutil.copy2(ROOT / "index.html", DIST / "index.html")
+    # Isolated proof of concept; no model weights are included in the artifact.
+    shutil.copy2(ROOT / "stem-separation.html", DIST / "stem-separation.html")
+    shutil.copy2(ROOT / "app" / "static" / "stem-spike-NOTICES.txt",
+                 DIST / "app" / "static" / "stem-spike-NOTICES.txt")
     shutil.copytree(ROOT / "app" / "static" / "css", DIST / "app" / "static" / "css")
     shutil.copytree(ROOT / "app" / "static" / "js", DIST / "app" / "static" / "js")
 

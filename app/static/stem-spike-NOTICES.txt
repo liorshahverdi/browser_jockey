@@ -1,0 +1,51 @@
+Browser Jockey — browser-local stem separation spike
+
+The spike's application code is part of Browser Jockey. No pretrained weights
+or ONNX Runtime binaries are bundled in this repository or Pages artifact.
+They are fetched only after the user starts a run and approves the download.
+
+MODEL
+Publisher: StemSplitio/htdemucs-onnx
+Revision: d54ed9eb60e258ea82131c6ee14578628816456a
+File: htdemucs_fp16weights.onnx
+Size: 165612636 bytes
+SHA-256: d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a
+Model card: https://huggingface.co/StemSplitio/htdemucs-onnx
+The model publisher declares MIT licensing, matching original HT-Demucs.
+This is a publisher declaration, not an independent audit of training rights.
+Original architecture/weights: https://github.com/facebookresearch/demucs
+Rouard, Massa and Défossez, Hybrid Transformers for Music Source Separation,
+ICASSP 2023. ONNX export and packaging by StemSplit.
+
+INFERENCE RUNTIME
+ONNX Runtime Web 1.30.0, fetched from version-pinned jsDelivr URLs.
+https://github.com/microsoft/onnxruntime
+Copyright (c) Microsoft Corporation. All rights reserved.
+Licensed under the MIT License (below). Its distribution also carries upstream
+third-party notices: https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt
+
+ATTRIBUTION
+Model input/output contract and preview length were checked against StemSplit's
+model card and reference inference. No external inference helper was vendored.
+StemSplit demucs-onnx: Copyright (c) 2026 StemSplit, MIT.
+Original Demucs: Copyright (c) Facebook, Inc. and its affiliates, MIT.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
