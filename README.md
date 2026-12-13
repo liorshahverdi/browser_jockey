@@ -663,11 +663,18 @@ See [ADSR creative use cases](docs/features/ADSR_CREATIVE_USE_CASES.md) for 15+ 
 - **Loop**: Enable to continuously repeat between loop markers
 - **Double-Click Markers**: Click timeline ruler to adjust nearest loop marker
 
+#### Saving and recovering sequencer projects (unreleased)
+
+- **Save** writes the timeline and its audio together in this browser. Wait for confirmation before closing the tab. If a write fails, the last committed project stays available.
+- **Load** opens the latest save. After a second successful save, **Load previous** opens the preceding revision without overwriting the latest one. Save again only if you want the restored arrangement to become current. Both load actions replace unsaved edits on success.
+- Missing audio or inconsistent placements block restore before the active timeline is cleared. If available, try the other revision. Revisions share unchanged audio, so neither can recover a shared asset that was deleted outside the application.
+- Browser storage is not a backup. Clearing site data deletes both revisions. Keep your original media and stem WAVs; the JSON export contains metadata, not audio, and Import currently restores only tempo and bar settings.
+
 #### Recording Sequencer Output
 1. **Arrange Your Mix**: Set up clips, effects, and levels
-2. **Click Record** (⏺️): Starts recording with automatic playback
+2. **Click Record** (⏺️): From stopped, playback begins when the recorder is ready. During playback, recording joins without restarting the timeline.
 3. **Watch Progress**: Live timer shows recording duration
-4. **Stop Recording**: Click stop or wait for auto-stop at timeline end
+4. **Stop Recording**: Stop during startup to cancel, or stop while recording to finalize. Non-looping playback stops recording at the timeline end. Stop manually when looping.
 5. **Review**: Play back with built-in controls
 6. **Export or Load**:
    - **💾 Download**: Save as WebM, WAV, or MP3

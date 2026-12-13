@@ -115,9 +115,11 @@ test('full-song direct group survives browser project save and reload', async ({
         const { IndexedDBManager } = await import('/browser_jockey/app/static/js/modules/indexeddb-manager.js');
         const db = new IndexedDBManager(); await db.init();
         const rows = [];
+        const saved = await db.loadProject('autosave');
         for (const id of ids) {
+            const key = saved.clips.find(clip => clip.id === id).audioKey;
             rows.push(await new Promise((resolve, reject) => {
-                const request = db.db.transaction('audioBuffers').objectStore('audioBuffers').get(id);
+                const request = db.db.transaction('audioBuffers').objectStore('audioBuffers').get(key);
                 request.onerror = () => reject(request.error);
                 request.onsuccess = () => {
                     const data = request.result;

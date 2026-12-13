@@ -3,6 +3,7 @@
  * Provides drag-and-drop sequencer functionality for arranging audio clips
  */
 
+import { prepareProject, validateProject } from './sequencer-project.js';
 import { SequencerRecorder } from './sequencer-recorder.js';
 import { detectBPM } from './audio-utils.js';
 import { IndexedDBManager } from './indexeddb-manager.js';
@@ -1164,7 +1165,7 @@ export class Sequencer {
             
             track.element.remove();
             this.sequencerTracks.splice(index, 1);
-            this.stemPreparation?.restore();
+            this.stemPreparation?.removed(track.clips);
         }
     }
     
@@ -1555,8 +1556,11 @@ export class Sequencer {
                 t.element.querySelector('.track-timeline') === timeline
             );
             if (track) {
-                track.clips = track.clips.filter(c => c.element !== clipElement);
-                this.stemPreparation?.restore();
+                const index = track.clips.findIndex(c => c.element === clipElement);
+                if (index !== -1) {
+                    const removed = track.clips.splice(index, 1);
+                    this.stemPreparation?.removed(removed);
+                }
             }
         });
     }
@@ -2765,8 +2769,8 @@ export class Sequencer {
             // Remove clip from track's clips array
             const clipIndex = track.clips.findIndex(c => c.id === clipData.id);
             if (clipIndex !== -1) {
-                track.clips.splice(clipIndex, 1);
-                this.stemPreparation?.restore();
+                const removed = track.clips.splice(clipIndex, 1);
+                this.stemPreparation?.removed(removed);
                 console.log(`🗑️ Removed clip "${clipData.name}" from track ${trackIndex + 1}`);
             }
             
@@ -3854,7 +3858,7 @@ export class Sequencer {
      */
     serializeProject() {
         const projectData = {
-            version: '1.1',
+            version: '1.2',
             stemGroups: Array.from(this.stemGroups?.values() || []),
             name: this.currentProjectId,
             bpm: this.currentBPM,
@@ -3907,7 +3911,8 @@ export class Sequencer {
                     trimStart: placedClip.trimStart ?? 0,
                     trimEnd: placedClip.trimEnd ?? 0,
                     stemGroupId: placedClip.stemGroupId || null,
-                    stemRole: placedClip.stemRole || null
+                    stemRole: placedClip.stemRole || null,
+                    effects: { ...this.getClipEffects(placedClip.id) }
                 });
             });
 
@@ -3921,31 +3926,15 @@ export class Sequencer {
      * Save project to IndexedDB
      */
     async saveProject() {
+        if (this.projectSaving || this.projectLoading) return;
+        this.projectSaving = true;
         try {
-            console.log('💾 Saving project...');
+            // Capture metadata and source identities together, before any async work.
+            const projectData = structuredClone(this.serializeProject());
+            validateProject(projectData);
+            const buffers = new Map(Array.from(this.clips, ([id, clip]) => [id, clip.audioBuffer]));
+            await this.dbManager.saveSnapshot(this.currentProjectId, projectData, buffers);
 
-            // Serialize project data
-            const projectData = this.serializeProject();
-
-            // Save all audio buffers to IndexedDB
-            for (const [id, clip] of this.clips) {
-                if (clip.audioBuffer) {
-                    await this.dbManager.saveAudioBuffer(
-                        clip.id,
-                        clip.audioBuffer,
-                        this.currentProjectId,
-                        {
-                            name: clip.name,
-                            detectedBPM: clip.detectedBPM
-                        }
-                    );
-                }
-            }
-
-            // Save project metadata
-            await this.dbManager.saveProject(this.currentProjectId, projectData);
-
-            console.log('✅ Project saved successfully');
             alert(`✅ Project "${this.currentProjectId}" saved!`);
 
         } catch (error) {
@@ -3954,6 +3943,8 @@ export class Sequencer {
                 ? 'Browser storage quota exceeded. Large projects may not fit in private browsing, even when the storage estimate looks sufficient. Use a normal browser window with available storage and keep your source/stem WAV backups.'
                 : (error.message || error.name || String(error));
             alert('Failed to save project: ' + reason);
+        } finally {
+            this.projectSaving = false;
         }
     }
 
@@ -3961,22 +3952,32 @@ export class Sequencer {
      * Load project from IndexedDB
      * @param {string} projectId - Project ID to load
      */
-    async loadProject(projectId) {
+    async loadProject(projectId, previous = false) {
+        if (this.projectLoading || this.projectSaving) return;
+        this.projectLoading = true;
         try {
-            console.log(`📂 Loading project: ${projectId}...`);
+            const saved = await this.dbManager.loadProject(projectId);
+            const projectData = previous ? saved.previous : saved;
+            if (!projectData) throw new Error('Previous revision unavailable.');
+            const context = this.audioContext || new OfflineAudioContext(2, 1, 44100);
+            const clips = await prepareProject(this.dbManager, projectData, context);
+            if (this.destroyed) return;
 
-            // Invalidate preparation before replacing its source objects.
             this.stemPreparation?.cancel();
+            this.recorder?.stop();
             this.stop?.();
-            // Load project metadata
-            const projectData = await this.dbManager.loadProject(projectId);
             this.stemGroups = new Map((projectData.stemGroups || []).map(group => [group.id, group]));
+
+            // Effects belong to placements in this project, not to a previous load.
+            this.closeEffectsPanel?.();
+            this.clipEffects?.clear();
 
             // Clear current state, including any existing track DOM nodes.
             for (const track of this.sequencerTracks) {
                 try { track.gainNode?.disconnect(); } catch (_) { /* already detached */ }
             }
-            this.clips.clear();
+            this.clips = clips;
+            this.selectedClip = null;
             this.sequencerTracks = [];
             if (this.sequencerTracksContainer) {
                 this.sequencerTracksContainer.innerHTML = '';
@@ -3995,38 +3996,6 @@ export class Sequencer {
             if (this.zoomSlider) this.zoomSlider.value = this.zoomLevel * 100;
             if (this.zoomValue) this.zoomValue.textContent = `${Math.round(this.zoomLevel * 100)}%`;
 
-            // Restore even before the main app has opened its shared live context.
-            const bufferContext = this.audioContext || new OfflineAudioContext(2, 1, 44100);
-            // Load audio buffers and restore source clips.
-            for (const clipData of projectData.clips || []) {
-                try {
-                    const audioBuffer = await this.dbManager.loadAudioBuffer(clipData.id, bufferContext);
-                    
-                    const clip = {
-                        id: clipData.id,
-                        name: clipData.name,
-                        audioBuffer: audioBuffer,
-                        duration: clipData.duration,
-                        startTime: clipData.startTime || 0,
-                        endTime: clipData.endTime || clipData.duration,
-                        fullBuffer: audioBuffer,
-                        detectedBPM: clipData.detectedBPM || 0,
-                        appliedStretchRatio: clipData.appliedStretchRatio || 1.0,
-                        manualStretch: clipData.manualStretch || 1.0,
-                        manualPitch: clipData.manualPitch || 0,
-                        autoTimestretched: clipData.autoTimestretched || false,
-                        renderingStatus: clipData.renderingStatus || 'pending',
-                        stemAsset: clipData.stemAsset || null
-                    };
-
-                    this.clips.set(clip.id, clip);
-                } catch (error) {
-                    console.error(`Failed to load clip ${clipData.id}:`, error);
-                }
-            }
-
-            this.updateClipsList();
-
             // Restore saved tracks and their clip placements. Older projects may not
             // have track data; keep the legacy behavior by creating one empty track.
             const savedTracks = Array.isArray(projectData.tracks) ? projectData.tracks : [];
@@ -4044,10 +4013,6 @@ export class Sequencer {
                     (trackData.clips || []).forEach(placement => {
                         const sourceClipId = placement.sourceClipId || placement.clipId;
                         const clip = this.clips.get(sourceClipId);
-                        if (!clip) {
-                            console.warn(`Skipping placement ${placement.id || '(unknown)'}: source clip ${sourceClipId} was not found`);
-                            return;
-                        }
 
                         const startBar = placement.startBar ?? 0;
                         const pixelPosition = startBar * this.barWidth;
@@ -4058,6 +4023,14 @@ export class Sequencer {
                             stemGroupId: placement.stemGroupId,
                             stemRole: placement.stemRole
                         });
+                        const restoredPlacement = track.clips.at(-1);
+                        // Older projects have no effects field and retain defaults.
+                        if (placement.effects) {
+                            this.clipEffects.set(restoredPlacement.id, {
+                                ...this.getClipEffects(restoredPlacement.id),
+                                ...placement.effects
+                            });
+                        }
                     });
                 });
             }
@@ -4073,6 +4046,8 @@ export class Sequencer {
         } catch (error) {
             console.error('❌ Failed to load project:', error);
             alert('Failed to load project: ' + error.message);
+        } finally {
+            this.projectLoading = false;
         }
     }
 
@@ -4150,6 +4125,18 @@ export class Sequencer {
 
             row.appendChild(details);
             row.appendChild(loadButton);
+            if (project.previous) {
+                const restore = document.createElement('button');
+                restore.type = 'button';
+                restore.className = 'sequencer-project-previous-btn';
+                restore.textContent = 'Load previous';
+                restore.title = new Date(project.previous.savedAt).toLocaleString();
+                restore.addEventListener('click', async () => {
+                    this.closeProjectPickerModal();
+                    await this.loadProject(project.id, true);
+                });
+                row.appendChild(restore);
+            }
             list.appendChild(row);
         });
 

@@ -3,6 +3,24 @@
  * Handles storage and retrieval of AudioBuffers for sequencer projects
  */
 
+function resultOf(request) {
+    return new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+// Compute outside the transaction: awaiting Web Crypto would let IndexedDB commit.
+// Include rate and channel order, and scope keys to the project for safe deletion.
+async function pcmKey(projectId, buffer) {
+    const hashes = [];
+    for (let i = 0; i < buffer.numberOfChannels; i++) {
+        const digest = await crypto.subtle.digest('SHA-256', buffer.getChannelData(i));
+        hashes.push(Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join(''));
+    }
+    return JSON.stringify(['pcm-v1', projectId, buffer.sampleRate, ...hashes]);
+}
+
 export class IndexedDBManager {
     constructor(dbName = 'BrowserJockeyDB', version = 1) {
         this.dbName = dbName;
@@ -55,7 +73,7 @@ export class IndexedDBManager {
      * @param {object} metadata - Additional metadata
      * @returns {Promise<void>}
      */
-    async saveAudioBuffer(id, audioBuffer, projectId, metadata = {}) {
+    async saveAudioBuffer(id, audioBuffer, projectId, metadata = {}, snapshot = null) {
         if (!this.db) await this.init();
 
         // Convert AudioBuffer to transferable format
@@ -75,6 +93,8 @@ export class IndexedDBManager {
             bufferData.channels.push(audioBuffer.getChannelData(i));
         }
 
+        // Snapshot callers own the transaction and wait for its final commit below.
+        if (snapshot) return resultOf(snapshot.objectStore('audioBuffers').put(bufferData));
         return new Promise((resolve, reject) => {
             const transaction = this.db.transaction(['audioBuffers'], 'readwrite');
             const store = transaction.objectStore('audioBuffers');
@@ -93,6 +113,49 @@ export class IndexedDBManager {
                 reject(request.error);
             };
         });
+    }
+
+    // Publish PCM, arrangement and the previous revision as one atomic update.
+    async saveSnapshot(id, project, buffers) {
+        if (!this.db) await this.init();
+        const assets = new Map();
+        const keys = new Map();
+        for (const clip of project.clips) {
+            const buffer = buffers.get(clip.id);
+            if (!buffer) throw new Error(`Missing audio: ${clip.name}`);
+            if (!keys.has(buffer)) keys.set(buffer, await pcmKey(id, buffer));
+            clip.audioKey = keys.get(buffer);
+            assets.set(clip.audioKey, buffer);
+        }
+
+        const tx = this.db.transaction(['projects', 'audioBuffers'], 'readwrite');
+        const committed = new Promise((resolve, reject) => {
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error || new Error('Project save aborted.'));
+        });
+        try {
+            const projects = tx.objectStore('projects');
+            const audio = tx.objectStore('audioBuffers');
+            const current = await resultOf(projects.get(id));
+            const expired = current?.previous;
+            if (current) delete current.previous;
+            for (const [key, buffer] of assets) {
+                if (await resultOf(audio.getKey(key)) === undefined) {
+                    await this.saveAudioBuffer(key, buffer, id, {}, tx);
+                }
+            }
+            const retained = new Set(current?.clips?.map(c => c.audioKey ?? c.id));
+            for (const clip of expired?.clips ?? []) {
+                const key = clip.audioKey ?? clip.id;
+                if (!assets.has(key) && !retained.has(key)) audio.delete(key);
+            }
+            await resultOf(projects.put({ ...project, id, savedAt: Date.now(), previous: current }));
+        } catch (error) {
+            try { tx.abort(); } catch { /* already aborted by IndexedDB */ }
+            await committed.catch(() => {});
+            throw error;
+        }
+        await committed;
     }
 
     /**
@@ -116,25 +179,24 @@ export class IndexedDBManager {
                     return;
                 }
 
-                // Reconstruct AudioBuffer
-                const audioBuffer = audioContext.createBuffer(
-                    bufferData.numberOfChannels,
-                    bufferData.length,
-                    bufferData.sampleRate
-                );
-
-                for (let i = 0; i < bufferData.numberOfChannels; i++) {
-                    audioBuffer.getChannelData(i).set(bufferData.channels[i]);
+                try {
+                    const { channels, numberOfChannels, length, sampleRate } = bufferData;
+                    if (channels.length !== numberOfChannels || channels.some(c => !(c instanceof Float32Array) || c.length !== length)) {
+                        throw new Error('Incomplete PCM channel data.');
+                    }
+                    const audioBuffer = audioContext.createBuffer(numberOfChannels, length, sampleRate);
+                    channels.forEach((channel, i) => audioBuffer.copyToChannel(channel, i));
+                    resolve(audioBuffer);
+                } catch (error) {
+                    reject(error);
                 }
-
-                console.log(`📂 Loaded audio buffer: ${id}`);
-                resolve(audioBuffer);
             };
 
             request.onerror = () => {
                 console.error('Failed to load audio buffer:', request.error);
                 reject(request.error);
             };
+            transaction.onabort = () => reject(transaction.error || new Error('Audio read aborted.'));
         });
     }
 

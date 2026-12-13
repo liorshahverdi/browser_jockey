@@ -171,6 +171,19 @@ export class SequencerStemPreparation {
         if (this.busy && this.sourceClip && (this.sequencer.clips.get(this.sourceClip.id) !== this.sourceClip ||
             (this.sourcePlacement && !placements(this.sequencer).includes(this.sourcePlacement)))) this.cancel();
     }
+    // Only explicit edits may reduce the set of roles required on restore.
+    removed(placements) {
+        for (const { stemGroupId, stemRole } of placements) {
+            const group = this.sequencer.stemGroups.get(stemGroupId);
+            if (!group) continue;
+            group.removedRoles ??= [];
+            group.removedRoles.push(stemRole);
+            if (group.removedRoles.length === STEM_NAMES.length + 1) {
+                this.sequencer.stemGroups.delete(stemGroupId);
+            }
+        }
+        this.restore();
+    }
     restore() {
         this.invalidate();
         for (const [id, group] of this.sequencer.stemGroups) {

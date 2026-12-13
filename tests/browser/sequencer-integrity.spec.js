@@ -29,6 +29,76 @@ async function action(page, selector) {
     return message;
 }
 
+test('missing audio reports the clip and preserves the active arrangement', async ({page}) => {
+    await arrange(page);
+    expect(await action(page, '#saveProjectBtn')).toContain('saved!');
+    const clip = await page.locator('.timeline-clip').elementHandle();
+    await page.evaluate(async () => {
+        const { IndexedDBManager } = await import('/browser_jockey/app/static/js/modules/indexeddb-manager.js');
+        const db = new IndexedDBManager();
+        await db.init();
+        const tx = db.db.transaction('audioBuffers', 'readwrite');
+        tx.objectStore('audioBuffers').clear();
+        await new Promise((resolve,reject) => { tx.oncomplete = resolve; tx.onabort = reject; });
+        db.db.close();
+    });
+    await page.click('#loadProjectBtn');
+    expect(await action(page, '.sequencer-project-load-btn')).toMatch(/Failed to load project:.*markers\.wav/i);
+    expect(await clip.evaluate(el => el.isConnected)).toBe(true);
+});
+
+test('aborted metadata write rolls back new audio and preserves the saved timeline', async ({page}) => {
+    await arrange(page);
+    expect(await action(page, '#saveProjectBtn')).toContain('saved!');
+    const keys = () => page.evaluate(async () => {
+        const { IndexedDBManager } = await import('/browser_jockey/app/static/js/modules/indexeddb-manager.js');
+        const db = new IndexedDBManager();
+        await db.init();
+        const req = db.db.transaction('audioBuffers').objectStore('audioBuffers').getAllKeys();
+        db.db.close();
+        return new Promise((resolve, reject) => {
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    });
+    const before = await keys();
+    const pcm = new Float32Array(44100).fill(.05);
+    await page.locator('#audioFile2').setInputFiles({name:'extra.wav', mimeType:'audio/wav', buffer:Buffer.from(encodeFloatWav([pcm,pcm]))});
+    await expect(page.locator('.clip-item[data-clip-id]')).toHaveCount(2);
+    await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function(...args) {
+            const request = put.apply(this,args);
+            if (this.name === 'projects') request.addEventListener('success', () => this.transaction.abort());
+            return request;
+        };
+    });
+    expect(await action(page, '#saveProjectBtn')).toContain('Failed to save');
+    expect(await keys()).toEqual(before);
+    await page.reload();
+    await page.click('[data-tab="sequencer"]');
+    await page.click('#loadProjectBtn');
+    expect(await action(page, '.sequencer-project-load-btn')).toContain('loaded!');
+    await expect(page.locator('.timeline-clip')).toHaveCount(1);
+    await expect(page.locator('.clip-item[data-clip-id]')).toHaveCount(1);
+});
+
+test('Load previous restores the earlier revision without overwriting the latest', async ({page}) => {
+    await arrange(page);
+    expect(await action(page, '#saveProjectBtn')).toContain('saved!');
+    await page.locator('.track-volume-slider').first().fill('30');
+    await page.locator('.track-volume-slider').first().dispatchEvent('input');
+    expect(await action(page, '#saveProjectBtn')).toContain('saved!');
+    await page.reload();
+    await page.click('[data-tab="sequencer"]');
+    await page.click('#loadProjectBtn');
+    expect(await action(page, '.sequencer-project-previous-btn')).toContain('loaded!');
+    await expect(page.locator('.track-volume-slider').first()).toHaveValue('80');
+    await page.click('#loadProjectBtn');
+    expect(await action(page, '.sequencer-project-load-btn')).toContain('loaded!');
+    await expect(page.locator('.track-volume-slider').first()).toHaveValue('30');
+});
+
 test('immediate Stop cancels startup and releases the recording stream', async ({page}) => {
     await arrange(page);
     await page.evaluate(() => {

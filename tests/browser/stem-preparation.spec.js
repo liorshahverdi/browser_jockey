@@ -117,6 +117,34 @@ test('direct preparation, linked move/trim, exclusive modes and project persiste
     expect(restored.tracks.flatMap(t => t.clips)).toEqual(members);
 });
 
+test('deleted stem lanes can be saved but unexpected missing members block restore', async ({page}) => {
+    await setup(page);
+    await page.locator('.clip-item .prepare-stems-button').first().click();
+    await expect(page.locator('.timeline-clip')).toHaveCount(5);
+    await page.locator('.sequencer-track:has(.timeline-clip) .delete-btn').last().click();
+    const save = page.waitForEvent('dialog');
+    await page.click('#saveProjectBtn');
+    expect((await save).message()).toContain('saved!');
+    await page.reload();
+    await page.click('[data-tab="sequencer"]');
+    await page.click('#loadProjectBtn');
+    await page.click('.sequencer-project-load-btn');
+    await expect(page.locator('.timeline-clip')).toHaveCount(4);
+    await page.evaluate(async () => {
+        const { IndexedDBManager } = await import('/browser_jockey/app/static/js/modules/indexeddb-manager.js');
+        const db = new IndexedDBManager();
+        const saved = await db.loadProject('autosave');
+        saved.tracks.find(track => track.clips.length).clips = [];
+        await db.saveProject('autosave', saved);
+        db.db.close();
+    });
+    await page.click('#loadProjectBtn');
+    const error = page.waitForEvent('dialog');
+    await page.click('.sequencer-project-load-btn');
+    expect((await error).message()).toContain('Incomplete stem group');
+    await expect(page.locator('.timeline-clip')).toHaveCount(4);
+});
+
 test('cancelled preparation does not mutate arrangement (inference double)', async ({ page }) => {
     await setup(page);
     await page.evaluate(() => { window.stemTestDelay = 10000; });
