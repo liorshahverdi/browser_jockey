@@ -22,6 +22,10 @@ The `spike/browser-local-stem-separation` branch supports **direct sequencer int
 
 This is not a v3.33.0 release announcement or confirmation of a live-site deployment. See the **[stem user guide](docs/guides/STEM_SEPARATION_GUIDE.md)** for setup, current limits and troubleshooting, and the [technical spike report](docs/STEM_SEPARATION_SPIKE.md) for evidence. Restart the static preview server after code updates; a browser refresh alone does not rebuild its copied assets.
 
+## Camera-controlled stems (experimental)
+
+Inside **Camera Theremin**, choose **Stem control** to map a camera XY region to prepared Deck 1/2 stem gains. Drag/tap the overlay circle for pointer control (no camera required), or follow camera movement. Configure axis targets, attenuation ranges, inversion, region size and smoothing; use Arm/Freeze/Reset with automatic camera tracking-loss recovery and live stem-level feedback. Manual mute/solo/gains and existing transport/effects stay intact. This uses the existing single-region motion detector, not two-hand tracking. See the [camera stem guide](docs/guides/CAMERA_STEM_CONTROL.md) for setup and validation limits.
+
 ## Recent Updates
 
 - **Unreleased stabilization**: Shared `AudioContext` lifecycle owner, named resource scopes, deterministic teardown, Lo-fi Station, oscilloscope fullscreen, and expanded Python/Node/Playwright CI coverage

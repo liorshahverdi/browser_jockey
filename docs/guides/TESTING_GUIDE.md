@@ -25,6 +25,12 @@ The automated suite covers backend/static integrity, lifecycle ownership, GitHub
 
 Flask (`python run.py`) remains an optional local main-app test path; use its configured URL. The experimental preparation page belongs to the static build, not a Flask route.
 
+## Camera stem overlay
+
+See [Camera Stem Control](CAMERA_STEM_CONTROL.md). `stem-camera-mapping.test.js` checks pure mapping and lifecycle guards. `camera-stems.spec.js` uses explicit camera/tracking/inference doubles to exercise real UI, manual mix preservation, live source continuity, target/mode switching, permission denial/cancellation and legacy theremin compatibility. `camera-stem-audio.spec.js` renders real smoothed gain changes and reset through an OfflineAudioContext. The pointer regression uses real mouse drag/release and keyboard events against the pad, with measured native stem-sum PCM (not just parameter assertions): bottom-left attenuates to silence, top-right restores output, and release holds the mix. Check control/effective-gain feedback and that pointer mode requires no camera permission. These do not prove physical-camera accuracy.
+
+Manual acceptance: prepare stems, start a comfortable loop, select Stem control, Start camera, then Arm. Check left/right and top/bottom against the mirrored overlay, each axis assignment/inversion/range, Freeze/Resume, stepping outside the rectangle, hiding the tab, switching original/stems or decks, Reset and Stop camera. Manual mute/solo/gains must remain unchanged. Check permission denial and stopping while permission is pending. Camera indicators must turn off on Stop or mode exit. Only then assess lighting/background robustness and musical usefulness.
+
 ## Experimental stems: direct groups and alternative manual import
 
 Read the [user guide](STEM_SEPARATION_GUIDE.md) before testing. The main app now prepares sources/placements directly into linked sequencer groups. The standalone page and manual importer remain alternatives. Both decks also have experimental shared-clock stem playback with reverse/cue/slip/roll/jump and conditional pitch-processor transforms. Track/loop file exports stay locked while attached.

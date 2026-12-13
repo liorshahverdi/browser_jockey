@@ -11,3 +11,18 @@
 .deck-stem-row > span { width: 4rem; }
 .deck-stem-row input[type="range"] { flex: 1; min-width: 4rem; max-width: 10rem; }
 .deck-stem-row label { display: inline-flex; align-items: center; gap: .2rem; margin: 0; }
+#cameraStemPanel { padding: .8rem; border: 1px solid #737393; border-radius: .5rem; margin-top: .6rem; }
+#cameraStemPanel[hidden], #thereminDisplayOverlay[hidden] { display: none; }
+#cameraStemPanel fieldset { display: flex; flex-wrap: wrap; gap: .6rem; margin: .7rem 0; padding: .6rem; min-width: 0; }
+#cameraStemPanel label { display: inline-flex; align-items: center; gap: .3rem; margin: .3rem; }
+#cameraStemPanel input[type="number"] { width: 5rem; }
+#cameraStemPanel button, #cameraStemPanel select, #cameraStemPanel input[type="number"], #cameraControlMode { background: #272744; color: white; border: 1px solid #9696c4; border-radius: .3rem; padding: .4rem; }
+#cameraStemPanel button { cursor: pointer; }
+#cameraStemPanel button:disabled { opacity: .5; cursor: default; }
+#cameraStemPanel button[aria-pressed="true"] { border-color: #65ffba; }
+.camera-stem-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
+#cameraStemPanel p { font-size: .85rem; line-height: 1.5; }
+.theremin-video-container canvas.stem-xy-pad { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.theremin-video-container canvas.stem-xy-pad:focus-visible { outline: 3px solid #65ffba; outline-offset: -3px; }
+#cameraStemLevels { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .4rem; font: .85rem monospace; }
+#cameraStemLevels output { padding: .4rem; background: #18182b; border-radius: .3rem; }

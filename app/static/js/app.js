@@ -12,6 +12,7 @@ import {
 import { AudioBufferManager } from './modules/audio-buffer-manager.js';
 import { PlaybackController } from './modules/playback-controller.js';
 import { DeckStemPreparation } from './modules/deck-stem-preparation.js';
+import { CameraStemPanel } from './modules/camera-stem-panel.js';
 import { 
     drawWaveform, 
     redrawWaveformWithZoom, 
@@ -6841,11 +6842,13 @@ if (thereminMappingMode) {
         const helpText = document.getElementById('thereminMappingHelp');
         if (helpText) {
             const helpMessages = {
-                'pitch-volume': '<small>↕️ Pitch | ↔️ Volume</small>',
-                'filter-resonance': '<small>↕️ Filter Cutoff | ↔️ Resonance (Q)</small>',
-                'adsr': '<small>↕️ Attack (top) / Release (bottom) | ↔️ Decay (left) / Sustain (right)</small>'
+                'pitch-volume': '↕️ Pitch | ↔️ Volume',
+                'filter-resonance': '↕️ Filter Cutoff | ↔️ Resonance (Q)',
+                'adsr': '↕️ Attack (top) / Release (bottom) | ↔️ Decay (left) / Sustain (right)'
             };
-            helpText.innerHTML = helpMessages[mode] || '';
+            const hint = document.createElement('small');
+            hint.textContent = helpMessages[mode] || '';
+            helpText.replaceChildren(hint);
         }
         
         // Update main help text
@@ -9473,8 +9476,17 @@ const deckStemPanels = [1, 2].map(number => new DeckStemPreparation(number, () =
 }, sequencer.stemPreparation.service));
 sequencer.stemPreparation.externalBusy = () => deckStemPanels.some(panel => panel.busy);
 
+const cameraStemPanel = new CameraStemPanel({
+    getTransport: number => (number === 1 ? playbackController1 : playbackController2)?.stemTransport,
+    elements: { videoElement: thereminVideo, canvasElement: thereminCanvas,
+        videoContainer: thereminVideoContainer, settingsContainer: thereminSettings },
+    disableInstrument: () => disableTheremin({ enableBtn: enableThereminBtn, disableBtn: disableThereminBtn,
+        settingsContainer: thereminSettings, videoContainer: thereminVideoContainer })
+});
+
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
+    if (cameraStemPanel) cameraStemPanel.destroy();
     deckStemPanels.forEach(panel => panel.destroy());
     playbackController1?.destroy();
     playbackController2?.destroy();

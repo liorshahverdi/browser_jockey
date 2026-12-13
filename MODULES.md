@@ -155,6 +155,8 @@ This is an **unreleased, directly integrated sequencer preparation workflow** wi
 | `app/static/js/modules/stem-service.js` | Owned separation jobs, raw-region normalization, content/model identity, optional reusable audio cache; CPU/WASM baseline |
 | `app/static/js/modules/stem-assets.js` | Separate IndexedDB asset cache; 1 GiB WAV budget, transactional whole-set eviction and clearing |
 | `app/static/js/modules/stem-deck-transport.js` | Shared-clock sources, exclusive mode switching and per-stem mix; connected through PlaybackController's existing effects entry |
+| `app/static/js/modules/stem-camera-mapping.js` | Pure XY mappings and armed/frozen/loss-recovery controller; no camera/audio-context ownership |
+| `app/static/js/modules/camera-stem-panel.js` | Camera Theremin mode UI, deck selection, configuration, stream/session lifecycle and tracking watchdog |
 | `app/static/js/modules/deck-stem-preparation.js` | Per-deck preparation/UI, captured-source cancellation and cleanup; shared reverse/cue/slip controls, conditional pitch-processor transforms and file-export locks |
 | `app/static/js/modules/stem-preparation.js` | In-app controls, direct decode/insert transaction, original/stems mode, linked placement edits and invalidation |
 | `app/static/js/modules/sequencer.js` | Preparation/import hooks, group playback gating, linked move/trim calls and explicit group/project serialization |

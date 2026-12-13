@@ -55,13 +55,46 @@ let thereminState = {
     }
 };
 
+let cameraEpoch = 0;
+let trackingConsumer = null;
+
+function releaseCamera() {
+    for (const track of thereminState.videoStream?.getTracks() || []) track.stop();
+    thereminState.videoStream = null;
+    if (thereminState.videoElement) thereminState.videoElement.srcObject = null;
+    thereminState.previousFrame = null;
+}
+
+// Tracking-only entry point: reuse the camera detector without constructing any
+// oscillator, audio nodes or alternate output route.
+export async function startCameraControl(elements, onFrame, onEnded) {
+    if (thereminState.enabled) throw new Error('Disable the theremin before starting stem camera control.');
+    const success = await initializeThereminCamera(null, elements);
+    if (!success) return false;
+    trackingConsumer = onFrame;
+    thereminState.enabled = true;
+    thereminState.handConfidence = 0; thereminState.handDetected = false;
+    thereminState.baselineScore = 0; thereminState.calibrationFrames = 0;
+    thereminState.maxScoreHistory = []; thereminState.positionHistory = [];
+    thereminState.smoothedPosition = { x: .5, y: .5 };
+    thereminState.lastHandPosition = { x: .5, y: .5 };
+    for (const track of thereminState.videoStream.getTracks()) track.addEventListener('ended', onEnded, { once: true });
+    elements.videoContainer.style.display = 'block';
+    startMotionTracking();
+    return true;
+}
+
+export function stopCameraControl() { disableTheremin({}); }
+
 // Initialize theremin
 export async function initializeThereminCamera(audioContext, thereminElements, recordingDestination) {
+    const epoch = ++cameraEpoch;
+    let stream;
     try {
         console.log('Requesting camera access...');
         
         // Request camera access
-        const stream = await navigator.mediaDevices.getUserMedia({ 
+        stream = await navigator.mediaDevices.getUserMedia({
             video: { 
                 width: { ideal: 640 },
                 height: { ideal: 480 },
@@ -69,6 +102,7 @@ export async function initializeThereminCamera(audioContext, thereminElements, r
             } 
         });
         
+        if (epoch !== cameraEpoch) { stream.getTracks().forEach(track => track.stop()); return false; }
         console.log('Camera access granted');
         
         thereminState.videoStream = stream;
@@ -78,15 +112,8 @@ export async function initializeThereminCamera(audioContext, thereminElements, r
         thereminState.videoElement = thereminElements.videoElement;
         thereminState.videoElement.srcObject = stream;
         
-        // Wait for video to be ready
-        await new Promise((resolve) => {
-            thereminState.videoElement.onloadedmetadata = () => {
-                console.log('Video metadata loaded:', thereminState.videoElement.videoWidth, 'x', thereminState.videoElement.videoHeight);
-                resolve();
-            };
-        });
-        
         await thereminState.videoElement.play();
+        if (epoch !== cameraEpoch) { stream.getTracks().forEach(track => track.stop()); return false; }
         console.log('Video playing');
         
         // Set up canvas for motion detection
@@ -96,8 +123,11 @@ export async function initializeThereminCamera(audioContext, thereminElements, r
         console.log('Camera initialized for theremin');
         return true;
     } catch (error) {
+        stream?.getTracks().forEach(track => track.stop());
+        if (epoch !== cameraEpoch) return false;
+        releaseCamera();
         console.error('Error accessing camera:', error);
-        alert('Camera access denied. Please allow camera access to use the theremin.');
+        alert('Camera unavailable. Allow camera access and check that no other application is using it.');
         return false;
     }
 }
@@ -234,6 +264,9 @@ export async function enableTheremin(audioContext, thereminElements, recordingDe
 
 // Disable theremin
 export function disableTheremin(thereminElements) {
+    ++cameraEpoch;
+    trackingConsumer = null;
+    releaseCamera();
     if (!thereminState.enabled) return;
     
     // Restore external source connection to merger if it was being used
@@ -524,7 +557,9 @@ function startMotionTracking() {
                 : thereminState.waveActive;
         }
         
-        if (shouldPlaySound) {
+        if (trackingConsumer) {
+            // Camera control is a parameter signal, never an audio source.
+        } else if (shouldPlaySound) {
             updateThereminSound(thereminState.smoothedPosition, thereminState.handConfidence);
         } else {
             // Fade out when conditions not met
@@ -546,7 +581,12 @@ function startMotionTracking() {
         // Mirror the X coordinate for drawing to match the mirrored video display
         const mirroredX = vWidth - bestX;
         ctx.clearRect(0, 0, vWidth, vHeight);
-        drawMotionIndicator(ctx, mirroredX, bestY, vWidth, vHeight, thereminState.handDetected, thereminState.handConfidence, thereminState.waveActive);
+        if (trackingConsumer) {
+            trackingConsumer({ ...thereminState.smoothedPosition, detected: thereminState.handDetected,
+                confidence: thereminState.handConfidence }, ctx, vWidth, vHeight);
+        } else {
+            drawMotionIndicator(ctx, mirroredX, bestY, vWidth, vHeight, thereminState.handDetected, thereminState.handConfidence, thereminState.waveActive);
+        }
         
         thereminState.animationFrame = requestAnimationFrame(detectMotion);
     }

@@ -55,6 +55,10 @@ If a stem member is deleted or a saved stem is missing, the group falls back to 
 
 Only one preparation may run across the deck and sequencer UIs at a time. Default fader/master and recording-route connectivity are tested; exhaustive effect reordering, recorded-file fidelity and full-song deck resource stress remain unverified.
 
+## Camera overlay control
+
+Prepared decks can now be targeted from **Camera Theremin → Stem control**. Camera movement controls separate attenuation factors; manual gain/mute/solo and deck transport remain unchanged. See [Camera Stem Control](CAMERA_STEM_CONTROL.md) for setup, mappings, safety behavior and physical-camera validation limits.
+
 ## Cache, identity and cleanup
 
 - Audio caching is **opt-in**. A key combines normalized source PCM SHA-256, the pinned model hash and the processing-pipeline version. Identical selected audio can be reused across decks/files without rerunning inference when caching is enabled.
