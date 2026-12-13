@@ -19,7 +19,6 @@ import {
     redrawWaveformWithZoom, 
     drawWaveformSimple, 
     detectBPM, 
-    detectKey, 
     detectMusicalKey as detectMusicalKeyFromFrequency 
 } from './modules/audio-utils.js';
 import { 
@@ -3186,6 +3185,34 @@ async function decodeLocalFile(file) {
     }
 }
 
+const keyWorkers = new Map();
+function analyzeDeckKey(buffer, display) {
+    if (!display) return;
+    keyWorkers.get(display)?.terminate();
+    keyWorkers.delete(display);
+    display.textContent = '…';
+    try {
+        const worker = new Worker(new URL('./modules/key-worker.js', import.meta.url), {type:'module'});
+        keyWorkers.set(display, worker);
+        const finish = key => {
+            if (keyWorkers.get(display) !== worker) return;
+            keyWorkers.delete(display);
+            worker.terminate();
+            display.textContent = key;
+        };
+        worker.onmessage = event => finish(event.data);
+        worker.onerror = () => finish('--');
+        const sampleRate = buffer.sampleRate;
+        // Never transfer the playback buffer itself, only the analysis window.
+        const samples = buffer.getChannelData(0).slice(0, sampleRate * 10);
+        worker.postMessage({samples, sampleRate}, [samples.buffer]);
+    } catch {
+        keyWorkers.get(display)?.terminate();
+        keyWorkers.delete(display);
+        display.textContent = '--';
+    }
+}
+
 async function loadAudioFile(file, canvas, bpmDisplay, audioElement, zoomState, keyDisplay, decoded = null) {
     const audioBuffer = decoded ?? await decodeLocalFile(file);
     
@@ -3215,11 +3242,7 @@ async function loadAudioFile(file, canvas, bpmDisplay, audioElement, zoomState, 
     const bpm = detectBPM(audioBuffer);
     bpmDisplay.textContent = bpm > 0 ? bpm : '--';
     
-    const key = detectKey(audioBuffer);
-    console.log('Key detected:', key);
-    if (keyDisplay) {
-        keyDisplay.textContent = key;
-    }
+    analyzeDeckKey(audioBuffer, keyDisplay);
     
     // Check if sync buttons should be enabled
     checkSyncButtonsState();
@@ -9236,6 +9259,8 @@ const cameraStemPanel = sequencer.stemToolsEnabled && new CameraStemPanel({
 
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
+    for (const worker of keyWorkers.values()) worker.terminate();
+    keyWorkers.clear();
     if (cameraStemPanel) cameraStemPanel.destroy();
     deckStemPanels.forEach(panel => panel.destroy());
     playbackController1?.destroy();

@@ -100,7 +100,7 @@ export function detectBPM(audioBuffer) {
     // Analyse up to 60 s — a longer window gives more peaks and reduces the
     // chance of a half-time groove producing too few intervals to disambiguate.
     const samplesPerAnalysis = Math.min(sampleRate * 60, data.length);
-    const samples = data.slice(0, samplesPerAnalysis);
+    const samples = data.subarray(0, samplesPerAnalysis);
 
     // RMS energy envelope
     const energyBuffer = [];
@@ -218,14 +218,14 @@ export function detectKey(audioBuffer) {
     
     // Analyze first 10 seconds
     const analysisLength = Math.min(sampleRate * 10, data.length);
-    const samples = data.slice(0, analysisLength);
+    const samples = data.subarray(0, analysisLength);
     
     const fftSize = 8192;
     const chromaProfile = new Array(12).fill(0);
     
     // Process windows
     for (let i = 0; i < samples.length - fftSize; i += fftSize / 2) {
-        const window = samples.slice(i, i + fftSize);
+        const window = samples.subarray(i, i + fftSize);
         
         Object.keys(noteFrequencies).forEach((note, noteIndex) => {
             for (let octave = 1; octave < 5; octave++) {
@@ -233,13 +233,16 @@ export function detectKey(audioBuffer) {
                 const k = Math.round((freq * fftSize) / sampleRate);
                 
                 if (k < window.length) {
-                    let real = 0, imag = 0;
+                    // Goertzel evaluates the same DFT bin without per-sample trig.
+                    const coefficient = 2 * Math.cos(2 * Math.PI * k / fftSize);
+                    let previous = 0, older = 0;
                     for (let n = 0; n < window.length; n++) {
-                        const angle = (2 * Math.PI * k * n) / fftSize;
-                        real += window[n] * Math.cos(angle);
-                        imag += window[n] * Math.sin(angle);
+                        const value = window[n] + coefficient * previous - older;
+                        older = previous;
+                        previous = value;
                     }
-                    const magnitude = Math.sqrt(real * real + imag * imag);
+                    const power = previous * previous + older * older - coefficient * previous * older;
+                    const magnitude = Math.sqrt(Math.max(0, power));
                     chromaProfile[noteIndex] += magnitude;
                 }
             }
