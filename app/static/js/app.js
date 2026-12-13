@@ -10,6 +10,7 @@ import {
     updateReverseProgress
 } from './modules/loop-controls.js';
 import { AudioBufferManager } from './modules/audio-buffer-manager.js';
+import { DeckSpectrum, spectrumTick } from './modules/deck-spectrum.js';
 import { PlaybackController } from './modules/playback-controller.js';
 import { PerformanceMonitor } from './modules/performance-monitor.js';
 import { LiveWav, clock } from './modules/live-wav.js';
@@ -608,6 +609,8 @@ const rollState1 = { active: false, prevEnabled: false, prevStart: null, prevEnd
 const rollState2 = { active: false, prevEnabled: false, prevStart: null, prevEnd: null };
 
 // VU meter + limiter state (F-019)
+const spectrum1 = new DeckSpectrum(document.getElementById('spectrum1'));
+const spectrum2 = new DeckSpectrum(document.getElementById('spectrum2'));
 let track1MeterAnalyser = null;
 let track2MeterAnalyser = null;
 let masterMeterAnalyser = null;
@@ -8743,6 +8746,9 @@ function animate() {
     if (analyser && dataArray) {
         analyser.getByteFrequencyData(dataArray);
         updateVUMeters();
+        const tick = spectrumTick(audioContext);
+        spectrum1.update(tick, source1, playbackController1?.gainNode);
+        spectrum2.update(tick, source2, playbackController2?.gainNode);
 
         const bassSum = dataArray.slice(0, 8).reduce((a, b) => a + b, 0) / 8;
         const trebleSum = dataArray.slice(dataArray.length - 16).reduce((a, b) => a + b, 0) / 16;
@@ -9303,6 +9309,8 @@ performanceMonitor?.mount(() => ({
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
     visualizerObserver?.disconnect();
+    spectrum1.destroy();
+    spectrum2.destroy();
     performanceMonitor?.destroy();
     for (const worker of keyWorkers.values()) worker.terminate();
     keyWorkers.clear();

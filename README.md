@@ -721,6 +721,12 @@ See [ADSR creative use cases](docs/features/ADSR_CREATIVE_USE_CASES.md) for 15+ 
 
 **Use Cases**: Live performance prep, multi-track compositions, mashups, remixing, layering workflows, sampling, beat making
 
+### Visual beatmatching (experimental)
+
+Each deck has a collapsible spectrum above its waveform. The upper bars show 30 Hz–16 kHz on a logarithmic scale. The shaded area marks the bass range (30–160 Hz). The lower **BASS** strip shows the last four seconds of bass energy, with one-second divisions and the newest sound on the right.
+
+Play both tracks with the crossfader on the outgoing deck. Both displays read before the crossfader. Compare the spacing of kick peaks: if the incoming peaks are closer together, slow that deck down. Once the spacing matches, align the peaks using cue or seek. Bass notes can also create peaks; this is a visual aid, not automatic beat detection. Collapsed or offscreen displays skip analysis, so leave both open and visible for comparison.
+
 ### Recording
 
 #### Live DJ sets — stereo WAV to disk (unreleased)
