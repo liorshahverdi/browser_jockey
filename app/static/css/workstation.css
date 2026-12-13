@@ -37,18 +37,6 @@ body {
     accent-color: var(--accent);
 }
 
-.page-header { margin-bottom: 16px; }
-.page-header h1 {
-    background: none;
-    animation: none;
-    -webkit-text-fill-color: currentColor;
-    text-shadow: none;
-    text-align: left;
-    font: 700 1.25rem system-ui, sans-serif;
-    text-transform: none;
-    letter-spacing: -.03em;
-}
-
 .controls {
     background: none;
     backdrop-filter: none;
