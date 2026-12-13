@@ -1095,7 +1095,7 @@ export class Sequencer {
         const deleteBtn = document.createElement('button');
         deleteBtn.type = 'button';
         deleteBtn.className = 'track-control-btn delete-btn';
-        deleteBtn.textContent = '🗑️ Delete';
+        deleteBtn.textContent = 'Delete';
         controls.append(volumeControl, muteBtn, soloBtn, deleteBtn);
         header.append(trackName, controls);
 
@@ -2543,14 +2543,14 @@ export class Sequencer {
             container.classList.remove('fullscreen');
             document.body.classList.remove('sequencer-fullscreen');
             if (fullscreenBtn) {
-                fullscreenBtn.innerHTML = '⛶ Fullscreen';
+                fullscreenBtn.querySelector('span').textContent = 'Fullscreen';
             }
             console.log('🖥️ Exited fullscreen mode');
         } else {
             container.classList.add('fullscreen');
             document.body.classList.add('sequencer-fullscreen');
             if (fullscreenBtn) {
-                fullscreenBtn.innerHTML = '⛶ Exit Fullscreen';
+                fullscreenBtn.querySelector('span').textContent = 'Exit Fullscreen';
             }
             console.log('🖥️ Entered fullscreen mode');
         }
@@ -2571,14 +2571,14 @@ export class Sequencer {
                 effectsPanel.style.display = 'block';
             }
             if (toggleBtn) {
-                toggleBtn.innerHTML = '🎛️ Hide Effects';
+                toggleBtn.querySelector('span').textContent = 'Hide Effects';
                 toggleBtn.classList.add('active');
             }
             console.log('🎛️ Effects panel shown');
         } else {
             effectsPanel.style.display = 'none';
             if (toggleBtn) {
-                toggleBtn.innerHTML = '🎛️ Show Effects';
+                toggleBtn.querySelector('span').textContent = 'Show Effects';
                 toggleBtn.classList.remove('active');
             }
             console.log('🎛️ Effects panel hidden');
@@ -2735,7 +2735,7 @@ export class Sequencer {
             // Update toggle button state
             const toggleBtn = document.getElementById('toggleEffectsPanelBtn');
             if (toggleBtn) {
-                toggleBtn.innerHTML = '🎛️ Hide Effects';
+                toggleBtn.querySelector('span').textContent = 'Hide Effects';
                 toggleBtn.classList.add('active');
             }
         }
@@ -2760,7 +2760,7 @@ export class Sequencer {
         // Update toggle button state
         const toggleBtn = document.getElementById('toggleEffectsPanelBtn');
         if (toggleBtn) {
-            toggleBtn.innerHTML = '🎛️ Show Effects';
+            toggleBtn.querySelector('span').textContent = 'Show Effects';
             toggleBtn.classList.remove('active');
         }
     }

@@ -58,4 +58,19 @@
   <symbol id="fullscreen" viewBox="0 0 24 24">
     <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
   </symbol>
+  <symbol id="drum" viewBox="0 0 24 24">
+    <path d="m5 2 5 6m9-6-5 6M3 11h18v10H3zM3 11l6 10 6-10 6 10"/>
+  </symbol>
+  <symbol id="note" viewBox="0 0 24 24">
+    <path d="M9 18V6l11-3v12M9 10l11-3"/><g fill="currentColor"><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></g>
+  </symbol>
+  <symbol id="waves" viewBox="0 0 24 24">
+    <path d="M2 8q5-4 10 0t10 0M2 13q5-4 10 0t10 0M2 18q5-4 10 0t10 0"/>
+  </symbol>
+  <symbol id="save" viewBox="0 0 24 24">
+    <path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-7h10v7"/>
+  </symbol>
+  <symbol id="trigger" viewBox="0 0 24 24">
+    <path d="M2 13h5l3-10 4 18 3-11 2 3h3"/>
+  </symbol>
 </svg>

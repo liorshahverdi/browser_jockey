@@ -348,7 +348,7 @@
                             <div id="adsrControl1" class="effect-control" style="display: none;">
                                 <div class="adsr-header">
                                     <label>📊 ADSR Envelope</label>
-                                    <button id="adsrTrigger1" class="adsr-trigger-btn" title="Trigger envelope">⚡ Trigger</button>
+                                    <button id="adsrTrigger1" class="adsr-trigger-btn" title="Trigger envelope"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#trigger"/></svg> Trigger</button>
                                 </div>
                                 <div class="adsr-controls">
                                     <div class="adsr-param">
@@ -906,7 +906,7 @@
                             <div id="adsrControl2" class="effect-control" style="display: none;">
                                 <div class="adsr-header">
                                     <label>📊 ADSR Envelope</label>
-                                    <button id="adsrTrigger2" class="adsr-trigger-btn" title="Trigger envelope">⚡ Trigger</button>
+                                    <button id="adsrTrigger2" class="adsr-trigger-btn" title="Trigger envelope"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#trigger"/></svg> Trigger</button>
                                 </div>
                                 <div class="adsr-controls">
                                     <div class="adsr-param">
@@ -1162,8 +1162,8 @@
 
                 <div class="pattern-deck-controls">
                     <div class="pattern-deck-row">
-                        <button id="patternDeckPlay" class="control-btn pattern-deck-btn">▶ Play</button>
-                        <button id="patternDeckStop" class="control-btn pattern-deck-btn">■ Stop</button>
+                        <button id="patternDeckPlay" class="control-btn pattern-deck-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#play"/></svg> Play</button>
+                        <button id="patternDeckStop" class="control-btn pattern-deck-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Stop</button>
                         <button id="patternDeckSyncT1" class="control-btn pattern-deck-sync-btn">↺ Sync T1</button>
                         <button id="patternDeckSyncT2" class="control-btn pattern-deck-sync-btn">↺ Sync T2</button>
                         <span class="pattern-deck-tempo">
@@ -1222,9 +1222,9 @@
 
                 <div class="lofi-station-controls">
                     <div class="lofi-station-row">
-                        <button id="lofiPlay" class="control-btn lofi-btn">▶ Play</button>
-                        <button id="lofiStop" class="control-btn lofi-btn">■ Stop</button>
-                        <button id="lofiRegenerate" class="control-btn lofi-btn">🎲 Regenerate</button>
+                        <button id="lofiPlay" class="control-btn lofi-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#play"/></svg> Play</button>
+                        <button id="lofiStop" class="control-btn lofi-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Stop</button>
+                        <button id="lofiRegenerate" class="control-btn lofi-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#reset"/></svg> Regenerate</button>
                         <button id="lofiSyncT1" class="control-btn lofi-sync-btn">↺ Sync T1</button>
                         <button id="lofiSyncT2" class="control-btn lofi-sync-btn">↺ Sync T2</button>
                         <span class="lofi-tempo-display"><span id="lofiBpmDisplay">75</span> BPM</span>
@@ -1238,22 +1238,22 @@
 
                     <div class="lofi-station-row lofi-layers-row">
                         <div class="lofi-layer">
-                            <button id="lofiMuteDrums" class="control-btn lofi-mute-btn" title="Mute Drums">🥁</button>
+                            <button id="lofiMuteDrums" class="control-btn lofi-mute-btn" title="Mute Drums"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#drum"/></svg></button>
                             <input type="range" id="lofiVolDrums" min="0" max="100" value="70"
                                    class="effect-slider lofi-layer-slider" data-layer="drums">
                         </div>
                         <div class="lofi-layer">
-                            <button id="lofiMuteChords" class="control-btn lofi-mute-btn" title="Mute Chords">🎹</button>
+                            <button id="lofiMuteChords" class="control-btn lofi-mute-btn" title="Mute Chords"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#keys"/></svg></button>
                             <input type="range" id="lofiVolChords" min="0" max="100" value="25"
                                    class="effect-slider lofi-layer-slider" data-layer="chords">
                         </div>
                         <div class="lofi-layer">
-                            <button id="lofiMuteMelody" class="control-btn lofi-mute-btn" title="Mute Melody">🎵</button>
+                            <button id="lofiMuteMelody" class="control-btn lofi-mute-btn" title="Mute Melody"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#note"/></svg></button>
                             <input type="range" id="lofiVolMelody" min="0" max="100" value="30"
                                    class="effect-slider lofi-layer-slider" data-layer="melody">
                         </div>
                         <div class="lofi-layer">
-                            <button id="lofiMuteAmbient" class="control-btn lofi-mute-btn" title="Mute Ambient">📻</button>
+                            <button id="lofiMuteAmbient" class="control-btn lofi-mute-btn" title="Mute Ambient"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#waves"/></svg></button>
                             <input type="range" id="lofiVolAmbient" min="0" max="100" value="15"
                                    class="effect-slider lofi-layer-slider" data-layer="ambient">
                         </div>
@@ -1358,7 +1358,7 @@
                             <div id="adsrControlMaster" class="effect-control" style="display: none;">
                                 <div class="adsr-header">
                                     <label>📊 ADSR Envelope</label>
-                                    <button id="adsrTriggerMaster" class="adsr-trigger-btn" title="Trigger envelope">⚡ Trigger</button>
+                                    <button id="adsrTriggerMaster" class="adsr-trigger-btn" title="Trigger envelope"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#trigger"/></svg> Trigger</button>
                                 </div>
                                 <div class="adsr-controls">
                                     <div class="adsr-param">
@@ -1483,25 +1483,25 @@
                     <div class="sequencer-header">
                         <h2>🎼 Sequencer</h2>
                         <div class="sequencer-controls">
-                            <button id="sequencerPlayBtn" class="sequencer-btn">▶️ Play</button>
-                            <button id="sequencerPauseBtn" class="sequencer-btn">⏸️ Pause</button>
-                            <button id="sequencerStopBtn" class="sequencer-btn">⏹️ Stop</button>
-                            <button id="sequencerLoopToggleBtn" class="sequencer-btn" title="Toggle timeline looping">🔁 Loop</button>
-                            <button id="sequencerRecordBtn" class="sequencer-btn">⏺️ Record</button>
-                            <button id="addBarBtn" class="sequencer-btn">➕ Add Bar</button>
-                            <button id="removeBarBtn" class="sequencer-btn">➖ Remove Bar</button>
+                            <button id="sequencerPlayBtn" class="sequencer-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#play"/></svg> Play</button>
+                            <button id="sequencerPauseBtn" class="sequencer-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#pause"/></svg> Pause</button>
+                            <button id="sequencerStopBtn" class="sequencer-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Stop</button>
+                            <button id="sequencerLoopToggleBtn" class="sequencer-btn" title="Toggle timeline looping"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#loop"/></svg> Loop</button>
+                            <button id="sequencerRecordBtn" class="sequencer-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#record"/></svg> Record</button>
+                            <button id="addBarBtn" class="sequencer-btn">+ Add Bar</button>
+                            <button id="removeBarBtn" class="sequencer-btn">− Remove Bar</button>
                             <label class="bpm-control">
                                 BPM: <input type="number" id="sequencerBPM" value="120" min="60" max="200" step="1">
                             </label>
-                            <button id="sequencerAutoTimestrechBtn" class="sequencer-btn" title="Auto-timestretch clips to match project BPM">🎵 Auto-Stretch</button>
+                            <button id="sequencerAutoTimestrechBtn" class="sequencer-btn" title="Auto-timestretch clips to match project BPM">Auto-Stretch</button>
                             <label class="cache-status" id="cacheStatus" title="Timestretched buffer cache size">
                                 Cache: <span id="cacheSize">0 MB</span> / 200 MB
                             </label>
-                            <button id="clearCacheBtn" class="sequencer-btn" title="Clear timestretched buffer cache">🗑️ Clear Cache</button>
-                            <button id="saveProjectBtn" class="sequencer-btn" title="Save project to browser storage">💾 Save</button>
-                            <button id="loadProjectBtn" class="sequencer-btn" title="Load project from browser storage">📂 Load</button>
-                            <button id="exportProjectBtn" class="sequencer-btn" title="Export project as JSON file">📥 Export</button>
-                            <button id="importProjectBtn" class="sequencer-btn" title="Import project from file">📤 Import</button>
+                            <button id="clearCacheBtn" class="sequencer-btn" title="Clear timestretched buffer cache"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#trash"/></svg> Clear Cache</button>
+                            <button id="saveProjectBtn" class="sequencer-btn" title="Save project to browser storage"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#save"/></svg> Save</button>
+                            <button id="loadProjectBtn" class="sequencer-btn" aria-label="Load project" title="Load project from browser storage"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Load</button>
+                            <button id="exportProjectBtn" class="sequencer-btn" title="Export project as JSON file"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#download"/></svg> Export</button>
+                            <button id="importProjectBtn" class="sequencer-btn" title="Import project from file"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#upload"/></svg> Import</button>
                             <input type="file" id="importProjectInput" accept=".json" style="display: none;">
                             <label class="zoom-control">
                                 Zoom: <input type="range" id="sequencerZoom" value="100" min="50" max="300" step="10" style="width: 100px;">
@@ -1511,8 +1511,8 @@
                                 Loop: Bar <input type="number" id="loopStartBar" value="1" min="1" max="8" step="1" style="width: 50px;">
                                 to <input type="number" id="loopEndBar" value="8" min="1" max="8" step="1" style="width: 50px;">
                             </label>
-                            <button id="toggleEffectsPanelBtn" class="sequencer-btn" title="Toggle effects panel">🎛️ Effects Panel</button>
-                            <button id="sequencerFullscreenBtn" class="sequencer-btn" title="Toggle fullscreen">⛶ Fullscreen</button>
+                            <button id="toggleEffectsPanelBtn" class="sequencer-btn" title="Toggle effects panel"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#sliders"/></svg> <span>Effects Panel</span></button>
+                            <button id="sequencerFullscreenBtn" class="sequencer-btn" title="Toggle fullscreen"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#fullscreen"/></svg> <span>Fullscreen</span></button>
                         </div>
                     </div>
                     
@@ -1521,7 +1521,7 @@
                         <div class="recording-header">⏺️ Sequencer Recording</div>
                         <div class="recording-controls">
                             <button id="stopSequencerRecordBtn" class="control-btn">
-                                <span class="record-icon">⏹️</span> Stop Recording
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Stop Recording
                             </button>
                             <span id="sequencerRecordingTime" class="recording-time">0:00</span>
                         </div>
@@ -1535,13 +1535,13 @@
                                 </select>
                             </div>
                             <button id="downloadSequencerBtn" class="control-btn">
-                                <span class="record-icon">💾</span> Download Recording
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#download"/></svg> Download Recording
                             </button>
                             <button id="loadSequencerToTrack1Btn" class="control-btn">
-                                <span class="record-icon">📥</span> Load to Track 1
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Load to Track 1
                             </button>
                             <button id="loadSequencerToTrack2Btn" class="control-btn">
-                                <span class="record-icon">📥</span> Load to Track 2
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Load to Track 2
                             </button>
                         </div>
                         <div class="recording-waveform-container" style="display: none;">
@@ -1553,8 +1553,8 @@
                                 <div id="sequencerLoopRegion" class="loop-region" style="display: none;"></div>
                             </div>
                             <div class="sequencer-recording-controls">
-                                <button id="sequencerLoopBtn" class="control-btn-small loop-btn" title="Enable loop (click waveform twice to set A-B points)">🔁</button>
-                                <button id="sequencerClearLoopBtn" class="control-btn-small" title="Clear loop points">❌ Clear Loop</button>
+                                <button id="sequencerLoopBtn" class="control-btn-small loop-btn" title="Enable loop (click waveform twice to set A-B points)"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#loop"/></svg></button>
+                                <button id="sequencerClearLoopBtn" class="control-btn-small" title="Clear loop points"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#clear-loop"/></svg> Clear Loop</button>
                             </div>
                             <audio id="sequencerRecordedAudio" controls></audio>
                         </div>
@@ -1566,7 +1566,7 @@
                             <h3>Available Clips</h3>
                             <div class="sequencer-upload-section">
                                 <label for="sequencerAudioUpload" class="sequencer-upload-btn">
-                                    📁 Choose Audio File
+                                    <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Choose Audio File
                                 </label>
                                 <input type="file" id="sequencerAudioUpload" accept="audio/*" multiple style="display: none;">
                                 <div id="stemImportControls" hidden>
@@ -1614,7 +1614,7 @@
                                 <div class="selected-clip-info">
                                     <span id="selectedClipName">No clip selected</span>
                                     <div class="clip-header-buttons">
-                                        <button id="deleteClipBtn" class="delete-clip-btn" title="Delete this clip from track">🗑️</button>
+                                        <button id="deleteClipBtn" class="delete-clip-btn" title="Delete this clip from track"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#trash"/></svg></button>
                                         <button id="closeClipEffects" class="close-effects-btn">✕</button>
                                     </div>
                                 </div>
@@ -1647,7 +1647,7 @@
                                 <div class="clip-effect-control">
                                     <div class="adsr-header">
                                         <label>📊 ADSR Envelope</label>
-                                        <button id="clipAdsrTrigger" class="adsr-trigger-btn" title="Trigger envelope">⚡ Trigger</button>
+                                        <button id="clipAdsrTrigger" class="adsr-trigger-btn" title="Trigger envelope"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#trigger"/></svg> Trigger</button>
                                     </div>
                                     <div class="adsr-controls">
                                         <div class="adsr-param">
@@ -1723,7 +1723,7 @@
             <div id="oscilloscope-container" class="oscilloscope-container">
                 <div class="oscilloscope-header">
                     <label>Oscilloscope</label>
-                    <button id="oscilloscopeFullscreenBtn" class="oscilloscope-fullscreen-btn" title="Toggle Fullscreen">⛶</button>
+                    <button id="oscilloscopeFullscreenBtn" class="oscilloscope-fullscreen-btn" title="Toggle Fullscreen"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#fullscreen"/></svg></button>
                 </div>
                 <canvas id="oscilloscope" class="oscilloscope-canvas"></canvas>
             </div>
