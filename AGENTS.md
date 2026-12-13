@@ -16,6 +16,8 @@ Use `PAGES_TEST_PORT=4397 npm run test:audio` (or another free port) if 4173 is 
 
 ## 2. Physical listening — PASS / FAIL / NOT VERIFIED
 
+Before testing in Chrome, check `chrome://version` → **Command Line** in the actual test window. `--disable-audio-output` or `--mute-audio` can leave meters active while silencing speakers. Use a separate audio-enabled browser process, not just another tab in the same process. Do not close user sessions or change their profiles.
+
 On the intended browser and device, at a low listening level, open a fresh `/browser_jockey/` tab. Leave default routing and the crossfader centered. Load a known audible local track with **Deck 1 → Choose Audio**. Press Play and listen during a non-quiet passage. Check Pause and resume. Repeat on Deck 2 alone and via the library. Confirm that replacing the idle deck doesn't interrupt the playing deck.
 
 - **PASS** only after a person confirms audible playback and the expected stops/starts through the intended speaker or headphone output.
