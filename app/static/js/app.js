@@ -9450,7 +9450,7 @@ function setupRecordedAudioConnection() {
 // Initialize sequencer UI without creating a second AudioContext. Its audio
 // routing is created against the shared context inside initAudioContext().
 if (!sequencer) {
-    sequencer = new Sequencer(null);
+    sequencer = new Sequencer(null, initAudioContext);
     console.log('✅ Sequencer UI initialized; audio routing deferred');
 }
 

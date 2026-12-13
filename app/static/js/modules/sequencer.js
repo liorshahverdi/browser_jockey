@@ -3,13 +3,15 @@
  * Provides drag-and-drop sequencer functionality for arranging audio clips
  */
 
+import { SequencerRecorder } from './sequencer-recorder.js';
 import { detectBPM } from './audio-utils.js';
 import { IndexedDBManager } from './indexeddb-manager.js';
 import { attachStemImport } from './stem-import.js';
 import { SequencerStemPreparation, stemPlacementAudible, syncStemPlacements, drawPlacementWaveform } from './stem-preparation.js';
 
 export class Sequencer {
-    constructor(audioContext) {
+    constructor(audioContext, ensureAudio = null) {
+        this.ensureAudio = ensureAudio;
         this.audioContext = audioContext;
         this.clips = new Map(); // Available clips from loaded tracks
         this.stemGroups = new Map();
@@ -178,13 +180,9 @@ export class Sequencer {
         this.clipEffects = new Map(); // Store effects per clip
         
         // Recording state
-        this.mediaRecorder = null;
-        this.recordedChunks = [];
+        this.recorder = new SequencerRecorder(this);
         this.recordedBlob = null;
-        this.recordingStartTime = 0;
         this.recordedAudioBuffer = null;
-        this.recordingAutoStopTimeout = null;
-        this.recordingDestination = null; // MediaStreamDestination for recording
         
         // Loop state for recorded audio
         this.recordingLoopStart = null;
@@ -196,7 +194,10 @@ export class Sequencer {
         // Playback controls
         this.playBtn?.addEventListener('click', () => this.play());
         this.pauseBtn?.addEventListener('click', () => this.pause());
-        this.stopBtn?.addEventListener('click', () => this.stop());
+        this.stopBtn?.addEventListener('click', () => {
+            this.stopRecording();
+            this.stop();
+        });
         
         // Loop controls
         this.loopToggleBtn?.addEventListener('click', () => this.toggleTimelineLoop());
@@ -2071,7 +2072,7 @@ export class Sequencer {
         });
         
         // Update playhead
-        this.startPlayhead(playbackDuration, startBar, endBar);
+        this.startPlayhead(playbackDuration, startBar, endBar, startTime);
     }
     
     pause() {
@@ -2171,14 +2172,13 @@ export class Sequencer {
         console.log('⏹️ Sequencer stopped');
     }
     
-    startPlayhead(duration, startBar = 0, endBar = null) {
-        const startTime = Date.now();
-        this.playbackStartTime = startTime; // Store for live loop updates
+    startPlayhead(duration, startBar = 0, endBar = null, audioStart = this.audioContext.currentTime) {
+        this.playbackStartTime = Date.now(); // Store for live loop updates
         const secondsPerBar = (60 / this.currentBPM) * 4;
         const startPosition = startBar * this.barWidth;
         
         this.playheadInterval = setInterval(() => {
-            const elapsed = (Date.now() - startTime) / 1000;
+            const elapsed = this.audioContext.currentTime - audioStart;
             const currentBarPosition = startBar + (elapsed / secondsPerBar);
             
             // Check if loop boundaries changed and playhead is outside new range
@@ -2186,7 +2186,7 @@ export class Sequencer {
                 if (currentBarPosition >= this.loopEndBar) {
                     // Reached or passed loop end - restart loop
                     this.stop();
-                    setTimeout(() => this.play(), 10);
+                    this.loopTimeout = setTimeout(() => this.play(), 10);
                     return;
                 }
             }
@@ -2195,9 +2195,10 @@ export class Sequencer {
                 if (this.loopEnabled) {
                     // Loop back to start
                     this.stop();
-                    setTimeout(() => this.play(), 10); // Small delay to prevent audio glitches
+                    this.loopTimeout = setTimeout(() => this.play(), 10); // Small delay to prevent audio glitches
                 } else {
                     this.stop();
+                    this.stopRecording();
                 }
                 return;
             }
@@ -2240,7 +2241,7 @@ export class Sequencer {
         }
         
         // Restart playback after brief delay
-        setTimeout(() => this.play(), 50);
+        this.loopTimeout = setTimeout(() => this.play(), 50);
     }
     
     updatePlayheadPosition(position) {
@@ -2269,33 +2270,6 @@ export class Sequencer {
                 playhead.remove();
             }
         });
-    }
-    
-    restartPlaybackWithNewLoop() {
-        // Get current playhead position
-        const firstTimeline = this.sequencerTracks[0]?.element.querySelector('.track-timeline');
-        const playhead = firstTimeline?.querySelector('.playhead');
-        let currentPosition = 0;
-        if (playhead) {
-            currentPosition = parseFloat(playhead.style.left) || 0;
-        }
-        const currentBarPosition = currentPosition / this.barWidth;
-        
-        // Stop current playback
-        this.stop();
-        
-        // If current position is within new loop range, resume from there
-        // Otherwise start from loop start
-        if (currentBarPosition >= this.loopStartBar && currentBarPosition < this.loopEndBar) {
-            this.playheadPosition = currentBarPosition;
-            this.isPaused = true; // Trick to make it resume from current position
-        } else {
-            this.playheadPosition = 0;
-            this.isPaused = false;
-        }
-        
-        // Restart playback after brief delay
-        setTimeout(() => this.play(), 50);
     }
     
     makePlayheadDraggable(playhead, timeline) {
@@ -2978,9 +2952,10 @@ export class Sequencer {
     }
     
     // Recording Methods
+    get isRecording() { return Boolean(this.recorder?.session); }
+
     startRecording() {
-        console.log('🔴 startRecording() called - NEW VERSION with 300ms delay');
-        console.log('🔴 Sequencer tracks:', this.sequencerTracks.length);
+        if (this.projectLoading) return;
         const totalClips = this.sequencerTracks.reduce((sum, t) => sum + (t.clips?.length || 0), 0);
         console.log('🔴 Total clips:', totalClips);
 
@@ -2989,224 +2964,13 @@ export class Sequencer {
             return;
         }
         
-        if (!this.outputGain) {
-            alert('Sequencer audio not initialized. Please load some clips first.');
-            return;
-        }
-        
-        // Ensure audio context is running
-        if (this.audioContext.state === 'suspended') {
-            this.audioContext.resume().then(() => {
-                console.log('✅ Audio context resumed for recording');
-            });
-        }
-        
-        // Auto-start sequencer playback FIRST
-        // This ensures the audio context is initialized before we create the MediaRecorder
-        if (!this.isPlaying) {
-            console.log('🎵 Auto-starting sequencer playback for recording');
-            this.play();
-        }
-        
-        // Wait for audio context initialization to complete before creating MediaRecorder
-        // The sequencerPlayRequested event triggers audio context recreation
-        setTimeout(() => {
-            this._setupMediaRecorder();
-        }, 150); // Wait for audio context to be recreated and routing established
+        return this.recorder.start();
     }
-    
-    _setupMediaRecorder() {
-        try {
-            // NOW create MediaStreamDestination with the correct audio context
-            const dest = this.audioContext.createMediaStreamDestination();
-            
-            // Connect sequencer output to the destination
-            this.outputGain.connect(dest);
-            
-            // Store destination for cleanup
-            this.recordingDestination = dest;
-            
-            console.log('🔗 Sequencer output connected to recording destination');
-            console.log('📊 Stream tracks:', dest.stream.getTracks().length);
-            console.log('📊 Stream active:', dest.stream.active);
-            console.log('📊 AudioContext state:', this.audioContext.state);
-            console.log('📊 AudioContext time:', this.audioContext.currentTime.toFixed(3));
-            
-            // Create MediaRecorder with explicit audio codec
-            // Try to use Opus codec in WebM container for better compatibility
-            let mimeType = 'audio/webm;codecs=opus';
-            if (!MediaRecorder.isTypeSupported(mimeType)) {
-                // Fallback to default WebM audio
-                mimeType = 'audio/webm';
-                console.warn('⚠️ Opus codec not supported, using default WebM audio');
-            }
-            
-            this.mediaRecorder = new MediaRecorder(dest.stream, {
-                mimeType: mimeType,
-                audioBitsPerSecond: 128000 // 128 kbps for good quality
-            });
-            this.recordedChunks = [];
-            
-            console.log(`🎙️ Recording with MIME type: ${mimeType}`);
-            
-            this.mediaRecorder.ondataavailable = (e) => {
-                console.log('📦 ondataavailable fired, data size:', e.data.size);
-                if (e.data.size > 0) {
-                    console.log(`📦 Recorded chunk: ${e.data.size} bytes`);
-                    this.recordedChunks.push(e.data);
-                } else {
-                    console.warn('⚠️ Received empty data chunk');
-                }
-            };
-            
-            this.mediaRecorder.onstop = () => {
-                console.log(`📦 Total chunks: ${this.recordedChunks.length}`);
-                const totalSize = this.recordedChunks.reduce((sum, chunk) => sum + chunk.size, 0);
-                console.log(`📦 Total size: ${totalSize} bytes`);
-                
-                // Use the same MIME type for the blob
-                this.recordedBlob = new Blob(this.recordedChunks, { type: mimeType });
-                console.log(`💾 Created blob: ${this.recordedBlob.size} bytes`);
-                
-                this.showRecordedAudio();
-                
-                // Disconnect recording
-                if (this.outputGain && this.recordingDestination) {
-                    try {
-                        this.outputGain.disconnect(this.recordingDestination);
-                        console.log('🔌 Disconnected recording destination');
-                    } catch (e) {
-                        // Already disconnected
-                    }
-                }
-            };
-            
-            this.mediaRecorder.onerror = (e) => {
-                console.error('❌ MediaRecorder error:', e);
-            };
-            
-            // Critical: Wait for audio to actually start flowing through the stream
-            // The sequencer schedules clips to play at audioContext.currentTime + offset
-            // We need to wait until the scheduled time arrives and audio starts
-            const waitForAudio = () => {
-                // Check if we have any scheduled sources playing
-                const hasActiveSources = this.sequencerTracks.some(track => 
-                    track.clips && track.clips.length > 0
-                );
-                
-                console.log('🔴 Checking for clips to record...');
-                console.log('🔴 Has active sources:', hasActiveSources);
-                console.log('🔴 Tracks with clips:', this.sequencerTracks.filter(t => t.clips?.length > 0).length);
-                
-                if (!hasActiveSources) {
-                    console.warn('⚠️ No clips to record - sequencer is empty');
-                    this.stopRecording();
-                    return;
-                }
-                
-                console.log('🔴 Waiting 500ms before starting MediaRecorder...');
-                
-                // Start recording after a delay to let the first scheduled clips begin
-                // 500ms is conservative to ensure audio is definitely flowing
-                setTimeout(() => {
-                    console.log('🔴 500ms elapsed, starting MediaRecorder now...');
-                    
-                    if (this.mediaRecorder && this.mediaRecorder.state === 'inactive') {
-                        // Don't use timeslice - let it collect until stop
-                        this.mediaRecorder.start();
-                        this.recordingStartTime = Date.now();
-                        
-                        console.log('🎙️ MediaRecorder started (state:', this.mediaRecorder.state, ')');
-                        console.log('🎙️ AudioContext time:', this.audioContext.currentTime.toFixed(3));
-                        console.log('🎙️ Sequencer playing:', this.isPlaying);
-                        console.log('🎙️ Stream active:', this.recordingDestination?.stream.active);
-                        console.log('🎙️ Stream tracks:', this.recordingDestination?.stream.getTracks().length);
-                    } else {
-                        console.error('❌ MediaRecorder not in inactive state:', this.mediaRecorder?.state);
-                    }
-                }, 500); // 500ms delay - more conservative
-            };
-            
-            waitForAudio();
-            
-            // Update UI
-            if (this.recordingSection) {
-                this.recordingSection.style.display = 'block';
-            }
-            if (this.recordBtn) {
-                this.recordBtn.disabled = true;
-            }
-            if (this.stopRecordBtn) {
-                this.stopRecordBtn.disabled = false;
-            }
-            
-            // Start recording timer
-            this.recordingTimerInterval = setInterval(() => {
-                const elapsed = Math.floor((Date.now() - this.recordingStartTime) / 1000);
-                const minutes = Math.floor(elapsed / 60);
-                const seconds = elapsed % 60;
-                if (this.recordingTime) {
-                    this.recordingTime.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-                }
-            }, 1000);
-            
-            // If not in loop mode, auto-stop recording when playback ends
-            if (!this.loopEnabled) {
-                const secondsPerBar = (60 / this.currentBPM) * 4;
-                const duration = this.numberOfBars * secondsPerBar;
-                const recordingDuration = duration * 1000; // Convert to milliseconds
-                
-                this.recordingAutoStopTimeout = setTimeout(() => {
-                    console.log('🎙️ Auto-stopping recording at end of timeline');
-                    this.stopRecording();
-                }, recordingDuration + 400); // Add 400ms buffer (300ms for recording start + 100ms for safety)
-                
-                console.log(`🎙️ Recording will auto-stop after ${duration.toFixed(1)} seconds (${this.numberOfBars} bars)`);
-            } else {
-                console.log('🎙️ Loop mode enabled - recording will continue until manually stopped');
-            }
-            
-            console.log('🎙️ Started recording sequencer output');
-            
-        } catch (error) {
-            console.error('Error starting recording:', error);
-            alert('Failed to start recording: ' + error.message);
-        }
-    }
-    
+
     stopRecording() {
-        if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-            this.mediaRecorder.stop();
-            
-            // Stop timer
-            if (this.recordingTimerInterval) {
-                clearInterval(this.recordingTimerInterval);
-                this.recordingTimerInterval = null;
-            }
-            
-            // Clear auto-stop timeout
-            if (this.recordingAutoStopTimeout) {
-                clearTimeout(this.recordingAutoStopTimeout);
-                this.recordingAutoStopTimeout = null;
-            }
-            
-            // Update UI - DON'T hide the recording section, just update controls
-            // The section needs to stay visible to show the recorded audio
-            
-            // Disable stop button (re-enabled on next record)
-            if (this.stopRecordBtn) {
-                this.stopRecordBtn.disabled = true;
-            }
-            
-            // Re-enable record button
-            if (this.recordBtn) {
-                this.recordBtn.disabled = false;
-            }
-            
-            console.log('⏹️ Stopped recording sequencer output');
-        }
+        this.recorder.stop();
     }
-    
+
     async showRecordedAudio() {
         console.log('🎵 Showing recorded audio...');
         
@@ -3216,11 +2980,13 @@ export class Sequencer {
         if (audioElement && this.recordedBlob) {
             console.log(`🎵 Setting up audio playback (blob size: ${this.recordedBlob.size} bytes)`);
             
+            this.clearRecordingLoop();
+            if (audioElement.src.startsWith('blob:')) URL.revokeObjectURL(audioElement.src);
             const url = URL.createObjectURL(this.recordedBlob);
             audioElement.src = url;
             
             // Setup A-B loop functionality
-            audioElement.addEventListener('timeupdate', () => {
+            audioElement.ontimeupdate = () => {
                 if (this.recordingLoopStart !== null && this.recordingLoopEnd !== null) {
                     if (audioElement.currentTime >= this.recordingLoopEnd) {
                         audioElement.currentTime = this.recordingLoopStart;
@@ -3229,7 +2995,7 @@ export class Sequencer {
                         audioElement.currentTime = this.recordingLoopStart;
                     }
                 }
-            });
+            };
             
             // Show export controls
             if (this.exportGroup) {
@@ -3523,7 +3289,7 @@ export class Sequencer {
     setupRecordingWaveformClick(canvas) {
         if (!canvas) return;
         
-        canvas.addEventListener('click', (e) => {
+        canvas.onclick = (e) => {
             if (!this.recordedAudioBuffer) return;
             
             const rect = canvas.getBoundingClientRect();
@@ -3551,7 +3317,7 @@ export class Sequencer {
                 console.log('🅱️ Set loop end at', time.toFixed(3), 'seconds');
                 console.log('Loop region:', this.recordingLoopStart.toFixed(3), '-', this.recordingLoopEnd.toFixed(3));
             }
-        });
+        };
     }
     
     updateRecordingLoopMarkers() {
@@ -4477,13 +4243,12 @@ export class Sequencer {
     }
 
     destroy() {
+        this.destroyed = true;
         this.stemPreparation?.destroy();
         this.stop();
-        if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-            try { this.mediaRecorder.stop(); } catch (_) { /* already stopped */ }
-        }
-        if (this.recordingTimerInterval) clearInterval(this.recordingTimerInterval);
-        if (this.recordingAutoStopTimeout) clearTimeout(this.recordingAutoStopTimeout);
+        this.recorder.release();
+        const preview = document.getElementById('sequencerRecordedAudio');
+        if (preview?.src.startsWith('blob:')) URL.revokeObjectURL(preview.src);
         if (this.loopTimeout) clearTimeout(this.loopTimeout);
         if (this.playheadInterval) clearInterval(this.playheadInterval);
 
@@ -4492,12 +4257,8 @@ export class Sequencer {
         }
         try { this.outputGain?.disconnect(); } catch (_) { /* already disconnected */ }
         try { this.routingGain?.disconnect(); } catch (_) { /* already disconnected */ }
-        for (const track of this.recordingDestination?.stream?.getTracks?.() ?? []) {
-            try { track.stop(); } catch (_) { /* already stopped */ }
-        }
         this.closeProjectPickerModal();
         this.outputGain = null;
         this.routingGain = null;
-        this.recordingDestination = null;
     }
 }
