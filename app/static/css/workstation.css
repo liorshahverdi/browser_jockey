@@ -108,6 +108,24 @@ body {
     margin: 10px 0;
 }
 #performancePanel summary { cursor: pointer; }
+.output-check:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-block: 6px;
+    font: 13px ui-monospace, monospace;
+    color: var(--muted);
+}
+.output-check button {
+    background: var(--inset);
+    color: var(--accent);
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    cursor: pointer;
+}
 #deck2 {
     --accent: var(--deck-two);
     accent-color: var(--accent);

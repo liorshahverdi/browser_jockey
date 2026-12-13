@@ -43,6 +43,20 @@ function tone(hz) {
     return { name: 'Check.wav', mimeType: 'audio/wav', buffer: Buffer.from(encodeFloatWav([samples, samples])) };
 }
 
+test('diagnostics speaker test bypasses a muted deck and stops on its own', async ({page}) => {
+    await page.addInitScript(observeSpeakerEdges);
+    await page.goto('/browser_jockey/?diagnostics=1');
+    await page.locator('#audioFile1').setInputFiles(tone(440));
+    await page.click('#playBtn1');
+    await expect(page.locator('#deck1 .output-check')).toContainText(/Master −?\d+ dB/);
+    await page.uncheck('#routeTrack1');
+    await expect(page.locator('#deck1 .output-check')).toContainText('Master silent');
+    await page.locator('#deck1 .output-check button').click();
+    const beep = () => page.evaluate(() => window.speakerLevel(880));
+    await expect.poll(beep, {intervals: [50]}).toBeGreaterThan(-48);
+    await expect.poll(beep).toBeLessThan(-75);
+});
+
 for (const deck of [1, 2]) {
     for (const source of ['picker', 'library']) {
         test(`Deck ${deck} alone via ${source}: speaker signal follows Play, routing and Pause`, async ({page}) => {

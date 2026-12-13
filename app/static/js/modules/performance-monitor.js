@@ -53,6 +53,7 @@ export class PerformanceMonitor {
             this.observer.observe({ type: 'longtask' });
         }
 
+        this.outputChecks = [1, 2].map(deck => mountOutputCheck(deck, readEngine));
         this.panel = document.createElement('details');
         this.panel.id = 'performancePanel';
         const summary = document.createElement('summary');
@@ -125,11 +126,76 @@ export class PerformanceMonitor {
     }
 
     destroy() {
+        for (const remove of this.outputChecks) remove();
         clearInterval(this.timer);
         this.observer?.disconnect();
         this.panel.remove();
         activeMonitor = null;
     }
+}
+
+// Compare the deck and the last analyser feeding the speakers. Neither
+// reading can establish that the browser or the physical device is audible.
+function mountOutputCheck(deck, readEngine) {
+    const row = document.createElement('div');
+    row.className = 'output-check';
+    const levels = document.createElement('span');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Test speakers';
+    button.title = 'Play a quiet beep directly to the browser output, bypassing mixer volume and recording';
+    row.append(levels, button);
+    document.getElementById(`vuMeterRow${deck}`).after(row);
+
+    const refresh = () => {
+        const { context, deckMeters, outputMeter, level } = readEngine();
+        const meter = deckMeters[deck - 1];
+        row.hidden = !meter || !outputMeter;
+        if (row.hidden) return;
+        const format = db => db < -90 ? 'silent' : `${Math.round(db)} dB`.replace('-', '−');
+        levels.textContent = context.state === 'running'
+            ? `Deck ${deck} ${format(level(meter))} · Master ${format(level(outputMeter))}`
+            : `Audio: ${context.state}`;
+    };
+    refresh();
+    const timer = setInterval(refresh, 250);
+    button.onclick = async () => {
+        button.disabled = true;
+        try {
+            await speakerBeep(readEngine().context);
+        } catch (error) {
+            button.textContent = `Test failed: ${error.name}`;
+        } finally {
+            button.disabled = false;
+        }
+    };
+    return () => {
+        clearInterval(timer);
+        row.remove();
+    };
+}
+
+async function speakerBeep(context) {
+    await context.resume();
+    const tone = context.createOscillator();
+    const volume = context.createGain();
+    const start = context.currentTime;
+    tone.frequency.value = 880;
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(.04, start + .025);
+    volume.gain.setValueAtTime(.04, start + .65);
+    volume.gain.linearRampToValueAtTime(0, start + .7);
+    tone.connect(volume);
+    volume.connect(context.destination);
+    return new Promise(resolve => {
+        tone.onended = () => {
+            tone.disconnect();
+            volume.disconnect();
+            resolve();
+        };
+        tone.start(start);
+        tone.stop(start + .7);
+    });
 }
 
 function describe({ audio, sources, sourcePcmBytes, keyWorkers, loads, decodes, longTasks, phase, recording }) {

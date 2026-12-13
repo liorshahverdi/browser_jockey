@@ -8691,9 +8691,16 @@ function setupTrackMeter(trackNumber) {
 
 function _vuRMS(analyserNode) {
     analyserNode.getFloatTimeDomainData(vuBuf);
-    let s = 0;
-    for (let i = 0; i < vuBuf.length; i++) s += vuBuf[i] * vuBuf[i];
-    return 20 * Math.log10(Math.max(Math.sqrt(s / vuBuf.length), 1e-6));
+    // A constant DC offset can light the meter even when nothing is audible.
+    // Subtract the block's mean-square DC component from the total power.
+    let sum = 0;
+    let squares = 0;
+    for (let i = 0; i < vuBuf.length; i++) {
+        sum += vuBuf[i];
+        squares += vuBuf[i] * vuBuf[i];
+    }
+    const power = squares / vuBuf.length - (sum / vuBuf.length) ** 2;
+    return 10 * Math.log10(Math.max(power, 1e-12));
 }
 
 function _vuTick(st, db, now) {
@@ -9314,7 +9321,10 @@ performanceMonitor?.mount(() => ({
     context: audioContext,
     clips: sequencer.clips,
     workers: keyWorkers.size,
-    phase: liveSet.phase
+    phase: liveSet.phase,
+    deckMeters: [track1MeterAnalyser, track2MeterAnalyser],
+    outputMeter: analyser,
+    level: _vuRMS
 }));
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
