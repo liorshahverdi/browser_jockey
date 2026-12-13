@@ -53,6 +53,17 @@ async function prepare(page, number, timeout = 30000) {
     return panel;
 }
 
+test('a loaded deck accepts preparation before the next polling tick', async ({page}) => {
+    // A delayed UI timer must not turn the first enabled click into a no-op.
+    await page.addInitScript(() => {
+        const schedule = window.setInterval;
+        window.setInterval = (callback, delay, ...args) =>
+            schedule(callback, delay === 200 ? 60000 : delay, ...args);
+    });
+    await setup(page);
+    await prepare(page, 1, 5000);
+});
+
 test('deck stems use common starts, existing fader/master routing, exclusive modes and cleanup (inference double)', async ({ page }) => {
     await setup(page);
     const panel = await prepare(page, 1);

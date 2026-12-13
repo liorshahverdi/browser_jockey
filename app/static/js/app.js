@@ -4389,6 +4389,17 @@ function resetDeckFile(number) {
 
 // Both deck pickers, deck drops and library rows share one replacement path.
 async function loadDeckFile(number, file) {
+    const panel = deckStemPanels[number - 1];
+    panel?.setLoading(true);
+    try {
+        await replaceDeckFile(number, file);
+    } finally {
+        // A rejected decode leaves the previous deck available for preparation.
+        panel?.setLoading(false);
+    }
+}
+
+async function replaceDeckFile(number, file) {
     // Do not stop the current source when the replacement cannot be decoded.
     const started = performance.now();
     const buffer = await decodeLocalFile(file);

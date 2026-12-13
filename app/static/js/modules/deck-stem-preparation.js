@@ -40,17 +40,18 @@ export class DeckStemPreparation {
         this.panel.prepend(title); this.panel.append(this.mixer, this.status);
         this.file = document.getElementById(`audioFile${number}`);
         this.file.closest('.upload-section').after(this.panel);
-        this.sourceChange = () => {
-            this.cancel(); this.release(); this.loading = true;
-            this.previousController = this.getState().controller; this.prepareButton.disabled = true;
-        };
-        this.file.addEventListener('change', this.sourceChange, true);
         this.poll = setInterval(() => {
             const state = this.getState();
-            if (this.loading && state.controller !== this.previousController && state.buffer) this.loading = false;
             if (this.captured && (state.controller !== this.captured.controller || state.buffer !== this.captured.buffer || !state.compatible)) this.cancel();
-            this.prepareButton.disabled = this.loading || this.busy || !!this.controller || !state.controller || !state.buffer;
+            this.updatePrepareButton(state);
         }, 200);
+    }
+    setLoading(loading) {
+        this.loading = loading;
+        this.updatePrepareButton();
+    }
+    updatePrepareButton(state = this.getState()) {
+        this.prepareButton.disabled = this.loading || this.busy || !!this.controller || !state.controller || !state.buffer;
     }
     button(text, action) {
         const button = document.createElement('button'); button.type = 'button'; button.textContent = text;
@@ -113,7 +114,12 @@ export class DeckStemPreparation {
             if (!captured.pitchAvailable) this.status.textContent += ' Pitch processor unavailable: tempo/stretch/pitch are locked rather than falling back to varispeed.';
             if (asset.cacheWarning) this.status.textContent += ` Cache warning: ${asset.cacheWarning}`;
         } catch (error) { this.status.textContent = error.message || error.name; }
-        finally { this.captured = null; this.busy = false; this.prepareButton.disabled = !!this.controller || !!this.loading; this.cancelButton.disabled = true; }
+        finally {
+            this.captured = null;
+            this.busy = false;
+            this.updatePrepareButton();
+            this.cancelButton.disabled = true;
+        }
     }
     lock() {
         const n = this.number;
@@ -166,11 +172,11 @@ export class DeckStemPreparation {
         }
         this.disabled.clear();
         this.modeButton.disabled = this.releaseButton.disabled = true; this.mixer.hidden = true;
-        this.prepareButton.disabled = this.busy;
+        this.updatePrepareButton();
     }
     destroy() {
         clearInterval(this.poll);
         this.cancel(); this.release();
-        this.file.removeEventListener('change', this.sourceChange, true); this.panel.remove();
+        this.panel.remove();
     }
 }
