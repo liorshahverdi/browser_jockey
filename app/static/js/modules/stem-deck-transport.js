@@ -13,8 +13,14 @@ export class StemDeckTransport {
         this.context = context;
         this.buffers = { ...buffers };
         this.output = context.createGain();
-        this.gains = Object.fromEntries(['original', ...STEM_NAMES].map(name => {
+        // Camera attenuation is separate from manual gain/mute/solo and never
+        // changes the original path, source clocks, or downstream deck routing.
+        this.cameraGains = Object.fromEntries(STEM_NAMES.map(name => {
             const gain = context.createGain(); gain.connect(this.output); return [name, gain];
+        }));
+        this.cameraFactors = Object.fromEntries(STEM_NAMES.map(name => [name, 1]));
+        this.gains = Object.fromEntries(['original', ...STEM_NAMES].map(name => {
+            const gain = context.createGain(); gain.connect(this.cameraGains[name] || this.output); return [name, gain];
         }));
         this.levels = Object.fromEntries(STEM_NAMES.map(name => [name, { gain: 1, muted: false, solo: false }]));
         this.duration = original.duration;
@@ -189,10 +195,27 @@ export class StemDeckTransport {
             this.gains[stem].gain.setValueAtTime(value.muted || (hasSolo && !value.solo) ? 0 : value.gain, this.context.currentTime);
         }
     }
+    setCameraMix(factors = {}, smoothing = .08) {
+        this.assertOpen();
+        if (!Number.isFinite(smoothing) || smoothing < .01 || smoothing > 1 ||
+            Object.keys(factors).some(name => !STEM_NAMES.includes(name)) ||
+            Object.values(factors).some(value => !Number.isFinite(value) || value < 0 || value > 1)) {
+            throw new Error('Camera mix requires known stems, factors 0–1 and smoothing 0.01–1 seconds.');
+        }
+        const now = this.context.currentTime;
+        for (const name of STEM_NAMES) {
+            const value = factors[name] ?? 1;
+            if (value === this.cameraFactors[name]) continue;
+            const param = this.cameraGains[name].gain;
+            param.cancelScheduledValues(now);
+            param.setTargetAtTime(value, now, smoothing);
+            this.cameraFactors[name] = value;
+        }
+    }
     destroy() {
         if (this.destroyed) return;
         this.stop(); this.destroyed = true;
-        for (const gain of Object.values(this.gains)) gain.disconnect();
+        for (const gain of [...Object.values(this.gains), ...Object.values(this.cameraGains)]) gain.disconnect();
         this.output.disconnect(); this.reversed.clear(); this.buffers = {}; // shared context belongs to the app
     }
 }
