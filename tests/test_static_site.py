@@ -3,6 +3,8 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,10 +22,16 @@ class StaticSiteTests(unittest.TestCase):
 
     def test_local_html_assets_exist(self):
         refs = re.findall(r'(?:src|href)=["\']([^"\']+)', self.html)
-        local_refs = [ref.split("?", 1)[0] for ref in refs if not re.match(r"^(?:https?:|data:|#)", ref)]
-        for ref in local_refs:
+        for ref in sorted(set(refs)):
+            if re.match(r"^(?:https?:|data:|#)", ref):
+                continue
             with self.subTest(ref=ref):
-                self.assertTrue((self.dist / ref).is_file(), f"Missing built asset: {ref}")
+                url = urlsplit(ref)
+                asset = self.dist / url.path
+                self.assertTrue(asset.is_file(), f"Missing built asset: {ref}")
+                if asset.suffix == '.svg' and url.fragment:
+                    symbols = ElementTree.parse(asset).iter('{http://www.w3.org/2000/svg}symbol')
+                    self.assertIn(url.fragment, {symbol.get('id') for symbol in symbols})
 
     def test_javascript_has_no_origin_absolute_static_paths(self):
         for path in (self.dist / "app" / "static" / "js").rglob("*.js"):
