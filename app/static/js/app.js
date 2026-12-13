@@ -2115,8 +2115,8 @@ async function captureTabAudio(trackNumber) {
                     audioContext
                 );
                 
-                // Store finalMix1 globally
                 finalMix1 = fm1;
+                syncDeckRoute(1);
                 console.log('Track 1 effect chain created and connected to merger');
             } else {
                 // Connect to existing chain  
@@ -2154,6 +2154,7 @@ async function captureTabAudio(trackNumber) {
                     );
                     
                     finalMix1 = fm1;
+                    syncDeckRoute(1);
                     console.log('✅ Track 1 effect chain completed and connected to merger');
                 } else {
                     // finalMix1 exists, just connect source
@@ -2183,8 +2184,8 @@ async function captureTabAudio(trackNumber) {
                     audioContext
                 );
                 
-                // Store finalMix2 globally
                 finalMix2 = fm2;
+                syncDeckRoute(2);
                 console.log('Track 2 effect chain created and connected to merger');
             } else {
                 // Connect to existing chain
@@ -2221,6 +2222,7 @@ async function captureTabAudio(trackNumber) {
                     );
                     
                     finalMix2 = fm2;
+                    syncDeckRoute(2);
                     console.log('✅ Track 2 effect chain completed and connected to merger');
                 } else {
                     // finalMix2 exists, just connect source
@@ -2805,35 +2807,12 @@ function updateAutotuneSource() {
 }
 
 // Master Routing Functions
-function toggleTrackRouting(trackNumber, enabled) {
-    const gain = trackNumber === 1 ? gain1 : gain2;
-    
-    if (!gain || !merger) {
-        console.warn(`Track ${trackNumber} or merger not initialized`);
-        return;
-    }
-    
-    try {
-        if (enabled) {
-            // Connect track to merger
-            gain.connect(merger);
-            console.log(`Track ${trackNumber} routed to master`);
-        } else {
-            // Disconnect track from merger
-            gain.disconnect(merger);
-            console.log(`Track ${trackNumber} disconnected from master`);
-        }
-    } catch (error) {
-        console.error(`Error toggling Track ${trackNumber} routing:`, error);
-        // Reconnect on error
-        if (enabled) {
-            try {
-                gain.connect(merger);
-            } catch (e) {
-                // Already connected or other error
-            }
-        }
-    }
+function syncDeckRoute(trackNumber) {
+    // Gate the post-effects mix. Connecting the input gain directly to the
+    // merger would bypass EQ and add a second dry path on every re-enable.
+    const output = trackNumber === 1 ? finalMix1 : finalMix2;
+    const route = trackNumber === 1 ? routeTrack1 : routeTrack2;
+    if (output) output.gain.value = route.checked ? 1 : 0;
 }
 
 function toggleSamplerRouting(enabled) {
@@ -3656,6 +3635,7 @@ async function initAudioContext() {
             // Store finalMix1 globally if needed
             if (!finalMix1) {
                 finalMix1 = fm1;
+                syncDeckRoute(1);
             }
             setupTrackMeter(1);
 
@@ -3736,6 +3716,7 @@ async function initAudioContext() {
             // Store finalMix2 globally if needed
             if (!finalMix2) {
                 finalMix2 = fm2;
+                syncDeckRoute(2);
             }
             setupTrackMeter(2);
 
@@ -7469,13 +7450,8 @@ if (adsrTriggerMaster) {
 }
 
 // Master routing handlers
-routeTrack1.addEventListener('change', (e) => {
-    toggleTrackRouting(1, e.target.checked);
-});
-
-routeTrack2.addEventListener('change', (e) => {
-    toggleTrackRouting(2, e.target.checked);
-});
+routeTrack1.addEventListener('change', () => syncDeckRoute(1));
+routeTrack2.addEventListener('change', () => syncDeckRoute(2));
 
 routeMicrophone.addEventListener('change', (e) => {
     toggleMicRouting(e.target.checked);
