@@ -25,6 +25,10 @@ The automated suite covers backend/static integrity, lifecycle ownership, GitHub
 
 Flask (`python run.py`) remains an optional local main-app test path; use its configured URL. The experimental preparation page belongs to the static build, not a Flask route.
 
+## Sequencer name-rendering safety
+
+`tests/browser/sequencer-rendering.spec.js` verifies that HTML-looking audio filenames and saved track names render as literal text, create no injected image nodes, and do not execute event handlers. The saved-track test also checks restored volume/mute state and working mute/delete controls. Run with `PAGES_TEST_PORT=4177 npx playwright test tests/browser/sequencer-rendering.spec.js`.
+
 ## Camera stem overlay
 
 See [Camera Stem Control](CAMERA_STEM_CONTROL.md). `stem-camera-mapping.test.js` checks pure mapping and lifecycle guards. `camera-stems.spec.js` uses explicit camera/tracking/inference doubles to exercise real UI, manual mix preservation, live source continuity, target/mode switching, permission denial/cancellation and legacy theremin compatibility. `camera-stem-audio.spec.js` renders real smoothed gain changes and reset through an OfflineAudioContext. The pointer regression uses real mouse drag/release and keyboard events against the pad, with measured native stem-sum PCM (not just parameter assertions): bottom-left attenuates to silence, top-right restores output, and release holds the mix. Check control/effective-gain feedback and that pointer mode requires no camera permission. These do not prove physical-camera accuracy.

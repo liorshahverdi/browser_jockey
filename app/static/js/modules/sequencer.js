@@ -1046,7 +1046,7 @@ export class Sequencer {
         const trackElement = document.createElement('div');
         trackElement.className = 'sequencer-track';
         
-        const trackId = options.id || `seq-track-${Date.now()}`;
+        const trackId = options.id || `seq-track-${crypto.randomUUID()}`;
         trackElement.dataset.trackId = trackId;
         
         const initialVolume = options.volume ?? 0.8;
@@ -1054,24 +1054,47 @@ export class Sequencer {
         const initialMuted = options.muted || false;
         const initialSolo = options.solo || false;
 
-        trackElement.innerHTML = `
-            <div class="track-header">
-                <span class="track-name">${name}</span>
-                <div class="track-controls">
-                    <div class="track-volume-control">
-                        <label>Vol</label>
-                        <input type="range" class="track-volume-slider" min="0" max="100" value="${initialVolumePercent}" />
-                        <span class="track-volume-value">${initialVolumePercent}%</span>
-                    </div>
-                    <button class="track-control-btn mute-btn">${initialMuted ? '🔊 Unmute' : '🔇 Mute'}</button>
-                    <button class="track-control-btn solo-btn">🎯 Solo</button>
-                    <button class="track-control-btn delete-btn">🗑️ Delete</button>
-                </div>
-            </div>
-            <div class="track-timeline"></div>
-        `;
-        
-        const timeline = trackElement.querySelector('.track-timeline');
+        const header = document.createElement('div');
+        header.className = 'track-header';
+        const trackName = document.createElement('span');
+        trackName.className = 'track-name';
+        trackName.textContent = name;
+
+        const controls = document.createElement('div');
+        controls.className = 'track-controls';
+        const volumeControl = document.createElement('div');
+        volumeControl.className = 'track-volume-control';
+        const volumeLabel = document.createElement('label');
+        volumeLabel.textContent = 'Vol';
+        const volumeSlider = document.createElement('input');
+        volumeSlider.type = 'range';
+        volumeSlider.className = 'track-volume-slider';
+        volumeSlider.min = '0';
+        volumeSlider.max = '100';
+        volumeSlider.value = String(initialVolumePercent);
+        const volumeValue = document.createElement('span');
+        volumeValue.className = 'track-volume-value';
+        volumeValue.textContent = `${initialVolumePercent}%`;
+        volumeControl.append(volumeLabel, volumeSlider, volumeValue);
+
+        const muteBtn = document.createElement('button');
+        muteBtn.type = 'button';
+        muteBtn.className = 'track-control-btn mute-btn';
+        muteBtn.textContent = initialMuted ? '🔊 Unmute' : '🔇 Mute';
+        const soloBtn = document.createElement('button');
+        soloBtn.type = 'button';
+        soloBtn.className = 'track-control-btn solo-btn';
+        soloBtn.textContent = '🎯 Solo';
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'track-control-btn delete-btn';
+        deleteBtn.textContent = '🗑️ Delete';
+        controls.append(volumeControl, muteBtn, soloBtn, deleteBtn);
+        header.append(trackName, controls);
+
+        const timeline = document.createElement('div');
+        timeline.className = 'track-timeline';
+        trackElement.append(header, timeline);
         this.updateTrackTimeline(timeline);
         
         // Set up drop zone for clips
@@ -1086,13 +1109,8 @@ export class Sequencer {
         }
         
         // Track controls
-        const deleteBtn = trackElement.querySelector('.delete-btn');
         deleteBtn.addEventListener('click', () => this.deleteTrack(trackId));
-        
-        const muteBtn = trackElement.querySelector('.mute-btn');
         muteBtn.addEventListener('click', (e) => this.toggleMute(trackId, e.target));
-        
-        const soloBtn = trackElement.querySelector('.solo-btn');
         soloBtn.addEventListener('click', (e) => this.toggleSolo(trackId, e.target));
         if (initialMuted) {
             muteBtn.style.background = 'rgba(255, 100, 100, 0.3)';
@@ -1102,8 +1120,6 @@ export class Sequencer {
         }
         
         // Volume control
-        const volumeSlider = trackElement.querySelector('.track-volume-slider');
-        const volumeValue = trackElement.querySelector('.track-volume-value');
         volumeSlider.addEventListener('input', (e) => {
             const value = parseInt(e.target.value);
             volumeValue.textContent = `${value}%`;
@@ -1769,10 +1785,13 @@ export class Sequencer {
                 clipElement.draggable = true;
                 clipElement.dataset.clipId = id;
                 
-                clipElement.innerHTML = `
-                    <span class="clip-name">${clip.name}</span>
-                    <span class="clip-duration">${this.formatDuration(clip.duration)}</span>
-                `;
+                const clipName = document.createElement('span');
+                clipName.className = 'clip-name';
+                clipName.textContent = clip.name;
+                const clipDuration = document.createElement('span');
+                clipDuration.className = 'clip-duration';
+                clipDuration.textContent = this.formatDuration(clip.duration);
+                clipElement.append(clipName, clipDuration);
                 
                 // Drag events
                 clipElement.addEventListener('dragstart', (e) => {
