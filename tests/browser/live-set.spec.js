@@ -112,6 +112,8 @@ test('one streaming WAV includes consecutive deck swaps and a simultaneous mix',
     expect(metrics.recording.bytes).toBe(result.data);
     expect(metrics.recording.maxPending).toBeGreaterThan(0);
     expect(metrics.recording.pending).toBe(0);
+    expect(metrics.recording.stoppedMs).toBeGreaterThan(metrics.recording.startedMs);
+    expect(metrics.recording.finalizeMs).toBeGreaterThanOrEqual(0);
     expect(JSON.stringify(metrics)).not.toContain('440.wav');
     expect(result.data).toBe(result.bytes-44);
     expect(result.channels).toBe(2);

@@ -42,7 +42,13 @@ export class PerformanceMonitor {
         if (globalThis.PerformanceObserver?.supportedEntryTypes.includes('longtask')) {
             this.longTasks = durationStats();
             this.observer = new PerformanceObserver(list => {
-                for (const task of list.getEntries()) observeDuration(this.longTasks, task.duration);
+                for (const task of list.getEntries()) {
+                    observeDuration(this.longTasks, task.duration);
+                    const take = this.recording;
+                    if (take && task.startTime >= take.startedMs && task.startTime < (take.stoppedMs ?? Infinity)) {
+                        observeDuration(take.longTasks, task.duration);
+                    }
+                }
             });
             this.observer.observe({ type: 'longtask' });
         }
@@ -71,7 +77,19 @@ export class PerformanceMonitor {
     }
 
     beginTake(rate) {
-        this.recording = { rate, bytes: 0, pending: 0, maxPending: 0, writes: durationStats() };
+        this.recording = {
+            startedMs: performance.now(), stoppedMs: null, finalizeMs: null,
+            rate, bytes: 0, pending: 0, maxPending: 0,
+            writes: durationStats(), longTasks: this.longTasks ? durationStats() : null
+        };
+    }
+
+    endTake() {
+        if (this.recording) this.recording.stoppedMs ??= performance.now();
+    }
+
+    fileClosed() {
+        this.recording.finalizeMs = Math.round(performance.now() - this.recording.stoppedMs);
     }
 
     // This measures the main-thread queue, not undelivered audio-thread messages.
@@ -122,6 +140,10 @@ function describe({ audio, sources, sourcePcmBytes, keyWorkers, loads, decodes, 
         `Live WAV: ${phase}`
     ];
     if (recording) {
+        if (recording.finalizeMs !== null) lines.push(`Stop to file close: ${recording.finalizeMs} ms`);
+        if (recording.longTasks) {
+            lines.push(`During take: ${recording.longTasks.count} long UI tasks · worst ${recording.longTasks.maxMs} ms`);
+        }
         lines.push(`Written: ${(recording.bytes / 1e6).toFixed(1)} MB · pending blocks: ${recording.pending} (peak ${recording.maxPending}) · worst queue + write ${recording.writes.maxMs} ms`);
     }
     return lines.join('\n');

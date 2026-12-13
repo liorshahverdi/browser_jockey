@@ -114,6 +114,7 @@ export class LiveWav {
 
     stop() {
         if (this.phase !== 'recording') return;
+        this.monitor?.endTake();
         this.phase = 'stopping';
         this.update('Saving WAV… Keep this tab open.');
         this.node.port.postMessage('stop');
@@ -122,6 +123,7 @@ export class LiveWav {
     disconnect() {
         clearInterval(this.timer);
         if (!this.node) return;
+        this.monitor?.endTake();
         // A failed write can detach us before a normal stop. Tell the processor
         // to return false as well, so it won't keep a silent graph alive.
         this.node.port.postMessage('stop');
@@ -140,6 +142,7 @@ export class LiveWav {
         try {
             await this.queue;
             await this.writer.close();
+            this.monitor?.fileClosed();
             const prefix = reason ? `Stopped early: ${reason}. ` : '';
             this.reset(`${prefix}Saved ${this.name} (${clock(this.writer.bytes / (this.writer.rate * 4))}).`, Boolean(reason));
         } catch (error) { await this.fail(error); }
