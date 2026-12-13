@@ -49,7 +49,14 @@ test('a placed song survives deck replacement, but old loop and export settings 
     await expect(page.locator('#exportLoop1')).toBeEnabled();
     await page.click('[data-tab="sequencer"]');
     const source = page.locator('.clip-item[data-clip-id]').first();
-    await source.dragTo(page.locator('.track-timeline').first(), {targetPosition:{x:4,y:10}});
+    // Start the native drag before Playwright scrolls the wide timeline into view.
+    // Otherwise Chromium can deliver mouseup on the lane without a dragstart.
+    await source.hover();
+    const box = await source.boundingBox();
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 12, box.y + box.height / 2, {steps: 3});
+    await page.locator('.track-timeline').first().hover({position: {x: 4, y: 10}});
+    await page.mouse.up();
     await expect(page.locator('.timeline-clip')).toHaveCount(1);
     await page.getByRole('button', {name:'Load Next.wav into Deck 1'}).click();
     await expect(page.locator('#fileName1')).toHaveText('Next.wav');
