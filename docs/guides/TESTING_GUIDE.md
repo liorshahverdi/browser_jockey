@@ -25,6 +25,38 @@ The automated suite covers backend/static integrity, lifecycle ownership, GitHub
 
 Flask (`python run.py`) remains an optional local main-app test path; use its configured URL. The experimental preparation page belongs to the static build, not a Flask route.
 
+## Live set rehearsal
+
+Add `?diagnostics=1` to the app URL and expand **Live performance diagnostics** below the library. Watch deck load time, source PCM, active key workers, UI stalls and pending writes. The page totals include startup. The take counters cover recording, with a separate Stop-to-close time. Source PCM counts shared sequencer buffers once; it is not total browser memory. Pending writes exclude messages still on the audio thread.
+
+### Repeatable stress test
+
+Run from the repo root with Playwright Chromium installed. The runner loads the next deck while the other plays, sets an A–B loop and filter, crossfades, then stops the outgoing deck. It repeats on a wall-clock schedule, not faster-than-real-time audio.
+
+```sh
+# 100 library entries backed by two test tones, 30 swaps in about a minute
+PAGES_TEST_PORT=4397 BJ_SWAPS=30 npm run test:live
+
+# About two hours: 60 swaps, one every two minutes. Use 120 swaps for four hours.
+BJ_MUSIC_DIR="$HOME/Music/Rehearsal" BJ_SWAPS=60 BJ_INTERVAL_SECONDS=120 npm run test:live
+```
+
+Use a folder outside the repo with at least two playable tracks (3 seconds or longer). The runner cycles through filenames in sorted order, non-recursively. Defaults: 12 swaps every 2 seconds. Start with a short run to check codecs, sample rate and drive space. At 48 kHz, allow 2.76 GB for four hours plus temporary storage. At 96 kHz a four-hour take exceeds classic WAV capacity. Keep the machine awake.
+
+The picker is replaced with a file in Chromium's private filesystem in a temporary disk-backed profile. The runner scans the finalized WAV in slices, then deletes the profile **including the WAV**. Copy `report.json` and `transitions.json` from `test-results/live-stress/` before the next run. Compare load times, heap estimates, sources and queue depth across transitions. Source bytes should plateau for equal-length tones; real tracks vary. A growing JS heap alone does not prove a leak.
+
+The scanner checks lengths, duration and consecutive frames with both PCM16 channels within ±2 of zero. Quiet runs ≥100 ms fail the tone test but are reported only for music. This does not detect every click, repeated sample or wrong mix. Rehearse manually with the native picker, target drive, sampler and actual audio interface; listen back through transitions and the end of the recording.
+
+**Local checkpoint, not a soak test:** Headless Chromium 149, 30 synthetic swaps, 60.865 s at 44.1 kHz. No quiet runs ≥100 ms; 48 ms p95 replacement load, one 119 ms in-take UI task, peak one pending write, 23 ms Stop-to-close. Two sources (8,467,200 PCM bytes) and no key workers remained at the end. The earlier run had an 8.3 s post-stop UI task before offscreen WebGL rendering was paused. These are individual runs, not hardware guarantees.
+
+### Reading the live audio path
+
+1. `app/static/js/modules/live-wav.js` — follow `LiveWav.start`, `receive` and `finish` to see how `WavWriter` serializes blocks, patches the header and closes the file.
+2. `app/static/js/live-wav-processor.js` — the audio-thread side: stereo PCM conversion, bounded blocks and acknowledgements.
+3. `app/static/js/app.js` — search `liveSet` for the master tap and `loadDeckFile` for independent deck replacement. `animate` keeps metering when 3D rendering pauses.
+4. `app/static/js/modules/performance-monitor.js` — `snapshot` defines the counters shared by the panel and tests.
+5. `tests/browser/live-set.spec.js` checks mix content and error recovery. `tests/browser/live-stress.spec.js` drives the longer test with `tests/support/live-decks.js` and checks the file with `tests/support/scan-wav.js`.
+
 ## Sequencer name-rendering safety
 
 `tests/browser/sequencer-rendering.spec.js` verifies that HTML-looking audio filenames and saved track names render as literal text, create no injected image nodes, and do not execute event handlers. The saved-track test also checks restored volume/mute state and working mute/delete controls. Run with `PAGES_TEST_PORT=4177 npx playwright test tests/browser/sequencer-rendering.spec.js`.

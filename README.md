@@ -731,6 +731,8 @@ See [ADSR creative use cases](docs/features/ADSR_CREATIVE_USE_CASES.md) for 15+ 
 
 **Plan storage before the show.** PCM16 stereo uses 4 bytes per frame: at 48 kHz allow 0.69 GB/hour (2.76 GB for four hours) plus free space for browser temporary files. Classic WAV has a 4 GiB size boundary: about 6h12 at 48 kHz, 3h06 at 96 kHz. The countdown is the format limit, not a disk-space estimate. Reaching that boundary or filling the bounded write queue stops capture early and attempts to finalize the captured prefix. A disk error can lose the take. Browsers can stage writes until close: keep the computer awake, the tab open and audio running. This is not crash recovery. Test your browser and drive with a practice take before a show.
 
+**Rehearsal diagnostics:** Open `/browser_jockey/?diagnostics=1` and expand **Live performance diagnostics** below the library. See the [live test and code reading guide](docs/guides/TESTING_GUIDE.md#live-set-rehearsal) for automated deck swaps, WAV checks and multi-hour runs.
+
 #### Short clips — in-app preview and conversion
 
 The original browser recorder remains available for short clips and **Play Both & Record Short Clip**. It decodes the take for waveform and conversion; do not use it as a multi-hour fallback.
