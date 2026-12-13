@@ -1,6 +1,6 @@
 # Camera Theremin — Stem Control (experimental)
 
-Use a single motion-tracked XY overlay to attenuate prepared deck stems. This is an unreleased first version, not independent hand/finger tracking or per-stem effects.
+Use a single motion-tracked XY overlay to attenuate prepared deck stems. In v3.34.0 this is a paused experiment. Open the mixer with `?stems=1`. It does not provide independent hand/finger tracking or per-stem effects.
 
 ## Try it
 

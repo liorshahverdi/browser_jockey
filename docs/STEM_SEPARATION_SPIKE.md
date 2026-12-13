@@ -2,7 +2,7 @@
 
 Branch: `spike/browser-local-stem-separation`
 
-**Integration status (2026-09-21): direct sequencer integration and experimental shared-clock deck controls implemented; unreleased.** Main-app source/placement buttons now invoke a shared service and insert linked stem groups directly, without manual WAV handoff. Loaded deck audio is available through the sequencer source list. Group mode/position/trims and audio persist in browser projects; separated-audio caching is optional and bounded. The standalone preparation page and manual importer remain alternatives. Both decks now prepare and play aligned stems through PlaybackController's existing effects entry. Advanced control wiring now targets the stem clock; transforms require the existing pitch processor. File exports remain locked, with musical transform quality and broader parity still pending.
+**Integration status (v3.34.0): direct sequencer integration and experimental shared-clock deck controls implemented; paused and hidden unless `?stems=1`.** Main-app source/placement buttons now invoke a shared service and insert linked stem groups directly, without manual WAV handoff. Loaded deck audio is available through the sequencer source list. Group mode/position/trims and audio persist in browser projects; separated-audio caching is optional and bounded. The standalone preparation page and manual importer remain alternatives. Both decks now prepare and play aligned stems through PlaybackController's existing effects entry. Advanced control wiring now targets the stem clock; transforms require the existing pitch processor. File exports remain locked, with musical transform quality and broader parity still pending.
 
 Start with the [user guide](guides/STEM_SEPARATION_GUIDE.md) for the current workflow. The historical standalone evidence below is not proof of long-song in-app project persistence or a public deployment.
 
@@ -226,7 +226,7 @@ A real ten-second generated stereo tone passed model preparation and four-source
 
 ## Remaining work
 
-The next product step is **musical transform validation and selected-mix export parity**, plus a cold full-song inference-to-save run and broader storage/device validation. The owned service, direct sequencer handoff and linked editing are now implemented. Coordinate this with the [roadmap checkpoint](../FEATURE_ROADMAP.md#experimental-stem-workstream-unreleased) and [order of work](RECOMMENDED_ORDER_OF_WORK.md).
+If development resumes, the next step is **musical transform validation and selected-mix export parity**, plus a cold full-song inference-to-save run and broader storage/device validation. The owned service, direct sequencer handoff and linked editing are now implemented. Coordinate this with the [roadmap checkpoint](../FEATURE_ROADMAP.md#experimental-stem-workstream-paused) and [order of work](RECOMMENDED_ORDER_OF_WORK.md).
 
 - Listen to representative user-provided/appropriately licensed music and assess vocal bleed, kick/bass confusion, stereo image and transients. Do not upload user audio for testing.
 - Test an actual supported hardware WebGPU device; inspect operator coverage, speed, memory and output parity. Do not label a mixed backend run as GPU-accelerated without evidence.

@@ -8,9 +8,9 @@ A dual-track DJ mixing web application with advanced multi-track sequencer, inde
 
 📖 **[Full Changelog](CHANGELOG.md)** | 🚀 **[Current Release Notes](current-release/README.md)** | 🎯 **[Features](docs/features/)** | 📚 **[User Guides](docs/guides/)** | 🧪 **[Testing Guide](docs/guides/TESTING_GUIDE.md)** | 🏗️ **[Module Architecture](MODULES.md)** | 🔊 **[Audio Signal Flow](AUDIO_GRAPH.md)**
 
-**Current release:** v3.33.0. Active work is focused on stabilization: deterministic audio-resource lifecycle ownership, CI-gated GitHub Pages deployment, and reduction of `app.js` complexity.
+**Current release:** [v3.34.0 — Live DJ workstation](current-release/RELEASE_NOTES_v3.34.0.md). Mix from a session library, compare [live deck spectra](#visual-beatmatching-experimental) and record the master directly to a stereo WAV.
 
-## Track library (unreleased)
+## Track library
 
 Drop a group of local audio or video files onto **Track library** above the decks, even while collapsed, or expand it and use **Add tracks**. Search by filename and choose **Deck 1**, **Deck 2** or **Sampler**. For the sampler, click **Enable Sampler** to start playing notes. To sample a loop, set A–B on a deck and select its loop in the sampler.
 
@@ -23,7 +23,7 @@ Drop a group of local audio or video files onto **Track library** above the deck
 
 Stem preparation and camera stem controls are hidden by default. Existing saved stem groups retain their playback mode. For experimental testing only, append `?stems=1` to the main app URL.
 
-The `spike/browser-local-stem-separation` branch supports **direct sequencer integration** and **experimental shared-clock deck stem playback**:
+The opt-in interface supports **direct sequencer integration** and **experimental shared-clock deck stem playback**:
 
 - Use **Prepare stems** on a sequencer source or placement, including audio loaded from either deck. The existing local Worker prepares drums, bass, other and vocals without WAV download/re-import.
 - Results form a linked group at the source position: four stem lanes and a retained original, with exclusive original/stems playback, linked move/trim edits and browser project persistence.
@@ -31,7 +31,7 @@ The `spike/browser-local-stem-separation` branch supports **direct sequencer int
 - The standalone `stem-separation.html` page and manual WAV import remain available (10 minutes / 256 MiB file limits). Manual import still creates independent lanes at zero, not linked groups.
 - Both decks now offer **Prepare deck stems**, shared-clock play/pause/stop/seek/A–B loops, original/stems switching and stem gain/mute/solo through the existing fader/effects/master path. Reverse loops, cues, slip/roll/beat-jump and tempo/pitch/stretch controls now use the stem transport; transforms require the existing pitch processor. Track/loop file exports remain locked; **Return to normal deck** restores ordinary playback. Musical transform quality, exhaustive routing and full-song deck stress remain unverified.
 
-This is not a v3.33.0 release announcement or confirmation of a live-site deployment. See the **[stem user guide](docs/guides/STEM_SEPARATION_GUIDE.md)** for setup, current limits and troubleshooting, and the [technical spike report](docs/STEM_SEPARATION_SPIKE.md) for evidence. Restart the static preview server after code updates; a browser refresh alone does not rebuild its copied assets.
+See the **[stem user guide](docs/guides/STEM_SEPARATION_GUIDE.md)** for setup, current limits and troubleshooting, and the [technical spike report](docs/STEM_SEPARATION_SPIKE.md) for evidence. Restart the static preview server after code updates; a browser refresh alone does not rebuild its copied assets.
 
 ## Camera-controlled stems (experimental)
 
@@ -39,8 +39,8 @@ Inside **Camera Theremin**, choose **Stem control** to map a camera XY region to
 
 ## Recent Updates
 
-- **Unreleased stabilization**: Shared `AudioContext` lifecycle owner, named resource scopes, deterministic teardown, Lo-fi Station, oscilloscope fullscreen, and expanded Python/Node/Playwright CI coverage
-- **v3.33.0**: Strudel Pattern Deck — embedded live-coding environment via `@strudel/repl`; output bridged through master chain via MediaStream; BPM sync (`setcps`), 6 presets, volume slider, sidechain from T1/T2, master routing toggle; lazy-loads on first use — [Release Notes](current-release/RELEASE_NOTES_v3.33.0.md)
+- **v3.34.0**: Searchable track library, pre-fader spectra and bass histories, live BPM, mixer shortcuts, direct-to-disk recording, sequencer recovery, Lo-fi Station, fullscreen oscilloscope and a [required speaker-output gate](AGENTS.md).
+- **v3.33.0**: Strudel Pattern Deck — embedded live-coding environment via `@strudel/repl`; output bridged through master chain via MediaStream; BPM sync (`setcps`), 6 presets, volume slider, sidechain from T1/T2, master routing toggle; lazy-loads on first use — [Release Notes](docs/archive/releases/RELEASE_NOTES_v3.33.0.md)
 - **v3.32.0**: Master Limiter + Per-Track VU Metering + cross-deck hot cues — hard limiter on master bus; three RMS meters (Track 1, Track 2, Master) with peak hold, latching clip indicators, GR readout; `Alt+1`–`8` cross-deck hot cue triggering; hot cues/beat grid/slip now enabled when loading recordings to tracks
 - **v3.31.0**: Browser Whisper Transcription — offline speech-to-text via Transformers.js + whisper-base; per-track and master-output transcription with export
 - **v3.30.0**: Sidechain bidirectional improvement — ducking works in both directions (Track 1 from 2, Track 2 from 1)
@@ -674,7 +674,7 @@ See [ADSR creative use cases](docs/features/ADSR_CREATIVE_USE_CASES.md) for 15+ 
 - **Loop**: Enable to continuously repeat between loop markers
 - **Double-Click Markers**: Click timeline ruler to adjust nearest loop marker
 
-#### Saving and recovering sequencer projects (unreleased)
+#### Saving and recovering sequencer projects
 
 - **Save** writes the timeline and its audio together in this browser. Wait for confirmation before closing the tab. If a write fails, the last committed project stays available.
 - **Load** opens the latest save. After a second successful save, **Load previous** opens the preceding revision without overwriting the latest one. Save again only if you want the restored arrangement to become current. Both load actions replace unsaved edits on success.
@@ -729,7 +729,7 @@ Play both tracks with the crossfader on the outgoing deck. Both displays read be
 
 ### Recording
 
-#### Live DJ sets — stereo WAV to disk (unreleased)
+#### Live DJ sets — stereo WAV to disk
 
 1. Use a desktop browser with `showSaveFilePicker` and AudioWorklet on HTTPS or localhost. Load a deck, then choose **Master Recording → Record live WAV to disk**. Choose a new file. Wait for **● REC** before starting a set, or start capture during playback.
 2. Mix, loop and change tracks from the library as often as needed. The tap stays on the post-limiter master, independent of deck loading. Clicking the floating timer returns to the recording controls.
@@ -861,8 +861,8 @@ Each key has its own color, creating a unique visual experience for different so
 
 ## Version History
 
-- **Unreleased stabilization** - Audio graph lifecycle ownership, deterministic resource teardown, GitHub Pages CI gate, Lo-fi Station, and oscilloscope fullscreen
-- **v3.33.0** (Current release) - Strudel Pattern Deck
+- **v3.34.0** (Current release) - Live DJ workstation, track library, deck spectra, live BPM and streamed WAV recording
+- **v3.33.0** - Strudel Pattern Deck
   - Live Strudel editor with presets, BPM synchronization, volume, sidechain controls, and master routing
   - Lazy-loaded integration routed through the Browser Jockey master chain
 - **v3.32.0** - Master Limiter + Per-Track VU Metering + cross-deck hot cues

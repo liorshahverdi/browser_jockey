@@ -9,7 +9,7 @@
 
 Subsequent work followed a different goal: learned drums/bass/other/vocals separation. The current experimental implementation now supports **direct preparation from sequencer sources/placements**, including sources loaded from the decks, with a shared service/cache, linked stem groups and browser project persistence. The separate static preparation page and manual four-WAV import remain alternatives (up to 10 minutes / 256 MiB). Guarded forward/unity-rate multi-stem deck playback and controls are now connected. Advanced deck transport and export parity remain pending; this still does not implement the Low/Mid/High proposal.
 
-See the [current user guide](guides/STEM_SEPARATION_GUIDE.md), [technical spike and measured evidence](STEM_SEPARATION_SPIKE.md), and [integration roadmap](../FEATURE_ROADMAP.md#experimental-stem-workstream-unreleased). The FFT reconstruction math and routing findings below remain design context; the proposed band controls, modules and delivery phases are **not claims of implemented AI functionality**. Historical source line references apply to the reviewed revision, not necessarily the current branch.
+See the [current user guide](guides/STEM_SEPARATION_GUIDE.md), [technical spike and measured evidence](STEM_SEPARATION_SPIKE.md), and [integration roadmap](../FEATURE_ROADMAP.md#experimental-stem-workstream-paused). The FFT reconstruction math and routing findings below remain design context; the proposed band controls, modules and delivery phases are **not claims of implemented AI functionality**. Historical source line references apply to the reviewed revision, not necessarily the current branch.
 
 ## 1. Recommendation
 

@@ -3,6 +3,7 @@
 GitHub Pages deployment is automatically blocked unless the CI gate passes. Run the same automated checks locally before manual audio QA:
 
 ```bash
+npm run test:audio
 npm test
 npm run test:e2e
 npm audit --audit-level=high
@@ -24,6 +25,17 @@ The automated suite covers backend/static integrity, lifecycle ownership, GitHub
    - Open browser console (F12) to watch for errors
 
 Flask (`python run.py`) remains an optional local main-app test path; use its configured URL. The experimental preparation page belongs to the static build, not a Flask route.
+
+## Speaker output and deck spectrum checks
+
+The [required audio gate](../../AGENTS.md) measures output in Chromium with no retries. Physical listening is a separate check. On Chrome, inspect `chrome://version` for `--disable-audio-output` or `--mute-audio` if the meters move but speakers are silent. Use a normal audio-enabled process. In [diagnostics mode](https://liorshahverdi.github.io/browser_jockey/?diagnostics=1), pause playback, lower device volume and click **Test speakers** below the deck meter. The beep bypasses mixer controls and master recording.
+
+For the deck displays, run `npx playwright test deck-spectrum deck-tempo deck-layout --retries=0` and check manually:
+
+1. Use a wide window so both panels are visible. Play two rhythmic tracks and move the crossfader fully to Deck 1. Listen for Deck 1 alone while both spectra continue moving.
+2. Watch the lower bass strips, newest on the right. Change Deck 2 tempo and verify the live BPM and kick spacing change. The strips show energy, not detected beat positions.
+3. Swap a file and check the old history clears. Collapse and reopen a panel; the other deck and audio should continue uninterrupted. Hidden panels skip updates.
+4. Move the crossfader across, check Deck 2 audibly and listen back to a short WAV with a transition.
 
 ## Live set rehearsal
 

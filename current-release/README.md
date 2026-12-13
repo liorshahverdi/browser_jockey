@@ -1,8 +1,8 @@
 # Current Release Notes
 
-- [v3.33.0 — Strudel Pattern Deck](RELEASE_NOTES_v3.33.0.md)
-- [Unreleased stabilization and experimental work](UNRELEASED_STABILIZATION.md)
-- [Experimental stems: linked sequencer groups and guarded deck playback](../docs/guides/STEM_SEPARATION_GUIDE.md) — unreleased; shared-clock deck controls are experimental; file exports remain restricted and musical transform quality needs validation
+- [v3.34.0 — Live DJ workstation](RELEASE_NOTES_v3.34.0.md) — current release
+- [Unreleased changes](UNRELEASED_STABILIZATION.md)
+- [Experimental stems: linked sequencer groups and guarded deck playback](../docs/guides/STEM_SEPARATION_GUIDE.md) — paused, opt in with `?stems=1`; shared-clock deck controls are experimental; file exports remain restricted and musical transform quality needs validation
 
 Release notes older than the current release are stored in [`docs/archive/releases/`](../docs/archive/releases/). The canonical chronological summary is [`CHANGELOG.md`](../CHANGELOG.md).
 

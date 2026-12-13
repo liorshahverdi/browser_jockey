@@ -1,6 +1,6 @@
 # Sequencer Feature
 
-This page describes the original sequencer workflow. The unreleased stem-import addition is documented below; later editing/zoom features have their own guides.
+This page describes the original sequencer workflow. The opt-in stem-import addition is documented below; later editing/zoom features have their own guides.
 
 ## Overview
 
@@ -36,7 +36,9 @@ The sequencer feature allows you to arrange and layer audio clips from your load
 - **Solo**: Play only this track (mutes all other tracks)
 - **Delete**: Remove a track from the sequencer
 
-## Experimental direct stem preparation (unreleased)
+## Experimental direct stem preparation (opt-in)
+
+In v3.34.0, add `?stems=1` to expose these controls. Existing saved stem groups retain playback without opting in.
 
 Use **Prepare stems** on a source or timeline clip, including audio loaded in either deck. With sequencer playback/recording stopped, the shared service processes the raw source region (up to 10 minutes) locally and inserts four aligned stem lanes directly. No WAV handoff is required. Optional bounded browser audio caching avoids repeat inference for identical content/model versions.
 

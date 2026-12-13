@@ -1,10 +1,10 @@
 # Browser Jockey — Audio Graph Reference
 
-**Version:** v3.33+
-**Live-graph review baseline:** 2026-07-09
+**Version:** v3.34.0
+**Live-graph notes updated:** 2026-12-13
 **Offline stem-workflow notes updated:** 2026-09-19
 
-Live mixer signal processing is client-side via Web Audio. The application owns one shared live `AudioContext`; Tone.js nodes use that context via `Tone.setContext(audioContext)`. External Pattern Deck contexts are bridged separately. Unreleased AI preparation remains outside the live graph, whether invoked in-app or from the standalone page: ONNX/FFT runs in a Worker, while document-side `OfflineAudioContext`s normalize/decode audio.
+Live mixer signal processing is client-side via Web Audio. The application owns one shared live `AudioContext`; Tone.js nodes use that context via `Tone.setContext(audioContext)`. External Pattern Deck contexts are bridged separately. Opt-in AI preparation remains outside the live graph, whether invoked in-app or from the standalone page: ONNX/FFT runs in a Worker, while document-side `OfflineAudioContext`s normalize/decode audio.
 
 ---
 
@@ -41,7 +41,7 @@ New audio features must either register long-lived resources in a named scope or
 
 ## 1. Master Chain
 
-Created in `initAudioContext()` (`app.js:3113`).
+Created in `initAudioContext()` and `initMasterLimiter()` in `app/static/js/app.js`.
 
 `merger` is a plain **GainNode** (not `ChannelMergerNode`), acting as a summing bus.
 
@@ -71,6 +71,10 @@ pannerMaster (custom Panner: GainNode.input → StereoPannerNode → GainNode.ou
                 ▼
              gainMaster (GainNode)  ◄── master volume slider
                 │
+                ▼
+             limiterNode (DynamicsCompressorNode)
+                ├──► masterMeterAnalyser                                     [MASTER VU]
+                ├──► live-wav worklet → PCM blocks → file writer             [LIVE WAV]
                 ├──► analyser (AnalyserNode, fftSize=512) ──► audioContext.destination  [SPEAKERS]
                 ├──► recordingDestination (MediaStreamDestination) ──► MediaRecorder      [RECORDING]
                 └──► recordingAnalyser (AnalyserNode, fftSize=2048)                       [RECORDING VIZ]
@@ -78,7 +82,7 @@ pannerMaster (custom Panner: GainNode.input → StereoPannerNode → GainNode.ou
 merger ──► oscilloscopeAnalyser (AnalyserNode)                                            [OSCILLOSCOPE VIZ]
 ```
 
-**Key:** `merger` is also tapped by `oscilloscopeAnalyser` for the oscilloscope display. Recording captures from `gainMaster` (post-master-effects), so it includes reverb/delay/EQ applied at the master bus.
+**Key:** `merger` is also tapped by `oscilloscopeAnalyser` for the oscilloscope display. Recording captures from `limiterNode` after `gainMaster`, so it includes reverb/delay/EQ applied at the master bus.
 
 ---
 
@@ -133,7 +137,7 @@ filter1 (BiquadFilterNode, lowpass)   ◄── filter cutoff slider
 
 Track 2 is identical, with `source2`, `gain2`, `panner2`, ..., `finalMix2`.
 
-**Note:** `finalMix1`/`finalMix2` are the last nodes before `merger`. Auto-tune intercepts here (see §5).
+**Note:** `finalMix1`/`finalMix2` are the last nodes before `merger`. `syncDeckRoute()` sets their gain to 0 or 1 instead of connecting the deck input directly to the master. Auto-tune intercepts here (see §5).
 
 ---
 
@@ -288,7 +292,7 @@ sequencerGain (GainNode — exposed by Sequencer module)
 
 ---
 
-## Offline AI stem preparation (unreleased; outside the live graph)
+## Offline AI stem preparation (opt-in; outside the live graph)
 
 ```text
 Main app: captured deck/sequencer source region
@@ -305,16 +309,21 @@ Main-app **Prepare stems** buttons invoke the shared service and insert results 
 
 Directly prepared stem lanes start at unity gain without independent tempo detection. A group-level gate schedules either the retained original or the four stems; linked position/trim edits and group metadata persist in project storage. Existing clip effects and master controls still apply. Manual WAV imports remain independent lanes. All playback uses the existing sequencer shared-context graph.
 
-Loading one exported WAV into Track 1/2 still uses ordinary deck playback. The guarded deck stem path now connects `aligned BufferSources → manual per-stem GainNodes → camera attenuation GainNodes → stem output → PlaybackController.gainNode → existing deck gain/fader → existing effects/master/recording route`. The media element is paused/muted, and any legacy buffer source is retired before attachment. All stem starts share one clock/offset; original/stems mode schedules only one representation. Camera Stem Control changes only dedicated attenuation parameters with smoothed automation; it never rewires the graph or overwrites manual gains/mute/solo. The original source bypasses camera attenuation. Disarm/loss resets camera factors to unity. No additional live AudioContext is created. Reverse loops and cues/slip/roll/jump use the stem clock. Tempo × stretch sets common source rate; the existing deck pitch processor compensates pitch on the summed signal. Transform controls are locked without that processor; selected-mix track/loop file exports remain locked. Default master/fader and recording connectivity are tested; exhaustive effect-reordering/routing parity and recorded-file fidelity remain pending. See the [workflow guide](docs/guides/STEM_SEPARATION_GUIDE.md) and [remaining integration work](FEATURE_ROADMAP.md#experimental-stem-workstream-unreleased).
+Loading one exported WAV into Track 1/2 still uses ordinary deck playback. The guarded deck stem path now connects `aligned BufferSources → manual per-stem GainNodes → camera attenuation GainNodes → stem output → PlaybackController.gainNode → existing deck gain/fader → existing effects/master/recording route`. The media element is paused/muted, and any legacy buffer source is retired before attachment. All stem starts share one clock/offset; original/stems mode schedules only one representation. Camera Stem Control changes only dedicated attenuation parameters with smoothed automation; it never rewires the graph or overwrites manual gains/mute/solo. The original source bypasses camera attenuation. Disarm/loss resets camera factors to unity. No additional live AudioContext is created. Reverse loops and cues/slip/roll/jump use the stem clock. Tempo × stretch sets common source rate; the existing deck pitch processor compensates pitch on the summed signal. Transform controls are locked without that processor; selected-mix track/loop file exports remain locked. Default master/fader and recording connectivity are tested; exhaustive effect-reordering/routing parity and recorded-file fidelity remain pending. See the [workflow guide](docs/guides/STEM_SEPARATION_GUIDE.md) and [remaining integration work](FEATURE_ROADMAP.md#experimental-stem-workstream-paused).
 
 ---
 
-## 9. Visualization Taps (read-only, no downstream audio)
+## 9. Analysis and visualization
+
+`DeckSpectrum` reads each deck before the crossfader. Neither spectrum feeds speakers or recording. Both use the same audio clock for 30 Hz display ticks and a four-second history of 30–160 Hz energy. The master analyser, by contrast, is inline on the speaker path.
 
 | Analyser | Tapped From | Purpose |
 |----------|-------------|---------|
-| `analyser` (fftSize=512) | `gainMaster` output | Frequency spectrum display |
-| `recordingAnalyser` (fftSize=2048) | `gainMaster` output | Recording level meter |
+| `DeckSpectrum` (fftSize=4096) | Deck media source and `PlaybackController.gainNode` | Independent 64-band spectra and bass histories |
+| `track1MeterAnalyser`, `track2MeterAnalyser` | `finalMix1`, `finalMix2` | Post-effects deck levels |
+| `analyser` (fftSize=512) | `limiterNode` | Master visualization, diagnostics and speaker feed |
+| `masterMeterAnalyser` | `limiterNode` | Master VU |
+| `recordingAnalyser` (fftSize=2048) | `limiterNode` | Recording level meter |
 | `oscilloscopeAnalyser` | `merger` | Oscilloscope waveform |
 | `micAnalyser` (fftSize=2048) | `micGain` | Mic waveform |
 | `autotuneAnalyser` (fftSize=4096) | `finalMix1/2` or `micGain` | Pitch detection |
@@ -323,9 +332,13 @@ Loading one exported WAV into Track 1/2 still uses ordinary deck playback. The g
 
 ## 10. Recording Output
 
-### Master recording (main record button)
+### Live WAV to disk
+
+`limiterNode → AudioWorkletNode → stereo PCM16 blocks → LiveWav → WavWriter`. The worklet's silent output keeps it rendering without doubling the mix. At most 32 blocks of 16,384 frames may await acknowledgement. Stop drains writes, patches the RIFF header and closes the file. This is not crash recovery. The direct **Test speakers** beep bypasses the master and is not part of the WAV.
+
+### Short-clip master recording
 ```
-gainMaster (GainNode)
+limiterNode (DynamicsCompressorNode)
   │
   └──► recordingDestination (MediaStreamDestination)
          │

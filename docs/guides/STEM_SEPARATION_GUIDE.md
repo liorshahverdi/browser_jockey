@@ -1,6 +1,6 @@
 # AI stem preparation, sequencer and guarded deck playback (experimental)
 
-**Status:** Unreleased work on `spike/browser-local-stem-separation`, not a public deployment announcement. This separates **drums, bass, other and vocals** with a learned model; it is not the proposed Low/Mid/High frequency-band splitter.
+**Status:** Experimental and paused in v3.34.0. Use [`?stems=1`](https://liorshahverdi.github.io/browser_jockey/?stems=1) to show the main app's preparation controls. This separates **drums, bass, other and vocals** with a learned model; it is not the proposed Low/Mid/High frequency-band splitter.
 
 ## What works now?
 
@@ -95,4 +95,4 @@ Preview sets use `-preview.wav` instead. Omit Original, do not mix sets, and rem
 - Listen across chunk boundaries for bleed, transients, stereo image and level changes. Piano assigned mostly to “other” can be correct category behavior; “bass” is not every low-frequency note.
 - Safari/Firefox, low-memory devices, maximum-duration saves and broader quota conditions, hardware WebGPU and deployed HTTPS behavior need further validation.
 
-See [technical design/evidence](../STEM_SEPARATION_SPIKE.md), [testing instructions](TESTING_GUIDE.md), and [remaining deck work](../../FEATURE_ROADMAP.md#experimental-stem-workstream-unreleased).
+See [technical design/evidence](../STEM_SEPARATION_SPIKE.md), [testing instructions](TESTING_GUIDE.md), and [remaining deck work](../../FEATURE_ROADMAP.md#experimental-stem-workstream-paused).

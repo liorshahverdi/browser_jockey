@@ -2,6 +2,20 @@
 
 The JavaScript codebase has been refactored into smaller, focused modules for better organization and maintainability.
 
+## Live workstation path (v3.34.0)
+
+Start in `app/static/js/app.js` at `loadDeckFile`, `applyDeckTempo` and `liveSet`. The library, deck visualizations and capture are separate from the shared output graph. See [Audio graph](AUDIO_GRAPH.md) for signal paths.
+
+| File under `app/static/js/` | Responsibility |
+|---|---|
+| `modules/track-library.js` | Session file references, search, pagination and assignment to two decks or sampler. |
+| `modules/key-worker.js` | Background key analysis of a bounded mono sample. |
+| `modules/beat-grid.js` | Source-time beat positions and tap calibration. `liveBPM` in `app.js` scales the display by playback speed. |
+| `modules/deck-spectrum.js` | Pre-fader FFT bars and bass history; shared audio-clock ticks, visibility checks and tap cleanup. |
+| `live-wav-processor.js` / `modules/live-wav.js` | Audio-thread PCM16 capture and bounded, serialized WAV file writes. `modules/recording.js` retains short-clip conversion. |
+| `modules/performance-monitor.js` | Opt-in speaker check, level readouts, resource and timing metrics. |
+| `modules/sequencer-recorder.js` / `modules/sequencer-project.js` | Capture synchronization and validated project restore. `modules/indexeddb-manager.js` commits snapshots atomically. |
+
 ## Module Overview
 
 ### `/app/static/js/modules/`
@@ -141,7 +155,7 @@ Pitch correction and auto-tune:
 
 ### Experimental stem preparation and handoff
 
-This is an **unreleased, directly integrated sequencer preparation workflow** with an experimental shared-clock deck stem player. Inference is still offline preparation, not a live insert.
+This is an **opt-in sequencer preparation workflow** (`?stems=1`) with an experimental shared-clock deck stem player. Inference is still offline preparation, not a live insert.
 
 | Path | Responsibility |
 |---|---|

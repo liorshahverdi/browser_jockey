@@ -30,4 +30,4 @@ Browser Jockey now embeds a live Strudel pattern environment for performing gene
 - `app/templates/index.html`
 - `index.html`
 
-For later stabilization work, see [Unreleased stabilization](UNRELEASED_STABILIZATION.md).
+For later changes, see the [release index](../../../current-release/README.md).

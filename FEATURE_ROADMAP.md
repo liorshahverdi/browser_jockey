@@ -1,9 +1,9 @@
 # Feature Roadmap — Browser Jockey
 
-**Baseline:** v3.33.0 plus unreleased stabilization work
-**Roadmap baseline reviewed:** 2026-07-09
+**Baseline:** [v3.34.0 — Live DJ workstation](current-release/RELEASE_NOTES_v3.34.0.md)
+**Roadmap baseline reviewed:** 2026-12-13
 **Experimental stem status updated:** 2026-09-21
-**Architecture:** Static GitHub Pages frontend (optional Flask local server) + Web Audio API + Tone.js + Three.js. The unreleased stem workstream uses Worker-based ONNX preparation inside the main app and on an alternative standalone page; it is not a live deck insert.
+**Architecture:** Static GitHub Pages frontend (optional Flask local server) + Web Audio API + Tone.js + Three.js. The opt-in stem workstream uses Worker-based ONNX preparation inside the main app and on an alternative standalone page; it is not a live deck insert.
 
 All features are grounded in the existing architecture. Bug-fix prerequisites are noted where a feature depends on fixing a known bug first.
 
@@ -11,7 +11,9 @@ Features that were already implemented in the codebase have been removed from th
 
 ---
 
-## Current priority — library-first workstation (unreleased)
+## Current priority — library-first workstation
+
+Shipped in v3.34.0: live BPM readouts, pre-fader spectra and bass histories, post-limiter streaming WAV, project recovery and opt-in diagnostics. Next validation: [live set rehearsal](docs/guides/TESTING_GUIDE.md#live-set-rehearsal) and [physical listening](AGENTS.md). Short synthetic tests are not multi-hour endurance evidence.
 
 Focus on comfortable mixing, sampling and looping from a large local collection. The session library supports bulk drops and picking, search, deck assignment and keyboard sampler selection. Validate repeated track changes with real full-length music, especially switching one deck while looping and recording the other. The stem and camera-stem workstreams below are paused and hidden by default; their next steps are historical, not the active plan.
 
@@ -21,9 +23,9 @@ Implemented first slice: **Camera Theremin → Stem control**, one centered conf
 
 Tests cover deterministic tracking/inference doubles and native gain rendering, not physical-camera accuracy. Next: hands-on camera/listening validation and UX tuning before considering presets, hand landmarks, multiple regions or per-stem effects. See [camera stem control](docs/guides/CAMERA_STEM_CONTROL.md).
 
-## Experimental stem workstream (unreleased)
+## Experimental stem workstream (paused)
 
-**Status: direct sequencer integration and experimental shared-clock deck controls implemented; full deck parity pending**, on `spike/browser-local-stem-separation`. This is not a released/live-site capability claim and is tracked separately from the historical feature-ID summary below.
+**Status:** Direct sequencer integration and experimental shared-clock deck controls are available with `?stems=1`. Full deck parity remains pending.
 
 Implemented:
 - Shared separation service reusing the existing Worker; loaded deck audio is selectable through the sequencer source list, and timeline placements have a Prepare stems action.
@@ -804,6 +806,8 @@ const CAMELOT = {
 
 ### F-045 — Spectral Waveform
 
+This proposal colors an entire track waveform. The live pre-fader spectrum and four-second bass strip shipped in v3.34.0 are separate displays.
+
 **Complexity:** Medium
 **Module:** waveform renderer (`modules/audio-utils.js`)
 
@@ -910,8 +914,7 @@ Save and restore named effect chain configurations as JSON objects. Eliminates m
 
 ### F-051 — Track Library / Crate Management
 
-**Complexity:** High
-**New module:** `modules/track-library.js`
+**Session library shipped in v3.34.0:** `modules/track-library.js` retains local file references only until reload. The persistent crate design below is a deferred proposal, not current behavior or a requirement to persist collections.
 
 Persistent index of all previously loaded tracks with metadata, organized into named crates. Brings a Rekordbox/Serato-style library to the browser.
 

@@ -4,9 +4,17 @@ All notable changes to Browser Jockey are documented here.
 
 ## [Unreleased]
 
-Detailed notes: [`current-release/UNRELEASED_STABILIZATION.md`](current-release/UNRELEASED_STABILIZATION.md). Experimental stem work below is on `spike/browser-local-stem-separation`; it is not a released/deployed feature announcement.
+[Changes since v3.34.0](current-release/UNRELEASED_STABILIZATION.md)
+
+## [v3.34.0] — 2026-12-13
+
+[Release notes](current-release/RELEASE_NOTES_v3.34.0.md) · [Tagged build](https://github.com/liorshahverdi/browser_jockey/tree/v3.34.0)
 
 ### Added
+- Two reusable decks backed by a searchable, session-only file library with bulk drop, pagination and sampler assignment.
+- Independent pre-fader deck spectra with a four-second bass history, live BPM displays and background key analysis.
+- Streaming post-limiter PCM16 stereo WAV recording, opt-in performance diagnostics, a direct speaker check and live-set stress tests.
+- The following stem and camera-stem experiments are paused, hidden by default and accessible with `?stems=1`.
 - **Camera Theremin → Stem control**: local tracking-only camera mode with configurable XY stem attenuation, Deck 1/2 targeting, smoothing, Arm/Freeze/Reset and tracking-loss recovery. Manual gains/mute/solo, transport and downstream routing are preserved. Camera permission cancellation and stream teardown are guarded. Physical-camera accuracy remains unverified; see [usage and limits](docs/guides/CAMERA_STEM_CONTROL.md).
 - Guarded Track 1/2 stem preparation/playback UI using the shared-clock transport and existing deck fader/effects/master path. Supports play/pause/stop, waveform seek, A–B loops, original/stems selection and gain/mute/solo. Reverse loops, cues/slip/roll/jump and conditional pitch-processor transforms now target the stem clock; track/loop exports remain locked until returning to normal playback. Checkpoint stabilization retains active loop bounds across reverse switching, updates play/pause state synchronously, and adds native reverse rendering plus deck-control regressions. Real ten-second synthetic inference and live scheduling verified; full parity and full-song deck stress remain pending.
 - Opt-in full-song direct group save/reload regression using previously generated real WAVs and an owned disk-backed Chromium profile.
@@ -25,10 +33,12 @@ Detailed notes: [`current-release/UNRELEASED_STABILIZATION.md`](current-release/
 - GitHub Pages is now the only production deployment target; Flask and Docker are local-development options.
 - Sequencer UI initializes without creating a second long-lived `AudioContext` and binds to the shared context when audio starts.
 - Microphone, tab capture, sidechain, playback, transcription, Pattern Deck, Lo-fi Station, and Sequencer resources now have explicit teardown ownership.
-- Release notes now separate the current v3.33.0 release, unreleased stabilization work, and archived historical releases.
+- Dark workstation styling, local SVG controls, responsive faders, section navigation, optional tips and offscreen visualizer suspension.
 - Obsolete one-off dogfood QA artifacts were removed; the useful findings remain in `docs/archive/qa/`.
 
 ### Fixed
+- Deck replacement retains tempo, clears stale loops and preserves placed clips. Master routing gates the processed output, and the speaker-output test now blocks deployment on failure.
+- Sequencer capture starts when ready and follows the audio clock. Project snapshots atomically save audio and arrangement with validated restore and previous-revision recovery.
 - Audio/project saves now wait for IndexedDB transaction completion; large-project quota failures provide actionable guidance. Private contexts can fail despite optimistic storage estimates.
 - Sequencer project audio restoration before opening the live context, zoom/placement mapping and trimmed source-region scheduling needed by linked groups.
 - Experimental separator's five-minute cap and mismatched 128 MiB stem-import limit: a complete 7:02 source and its larger Float32 WAVs now pass separation and sequencer import. Inputs beyond 10 minutes / 256 MiB remain unsupported.
@@ -39,7 +49,7 @@ Detailed notes: [`current-release/UNRELEASED_STABILIZATION.md`](current-release/
 
 ## [v3.33.0]
 
-Detailed notes: [`current-release/RELEASE_NOTES_v3.33.0.md`](current-release/RELEASE_NOTES_v3.33.0.md)
+Detailed notes: [Archived v3.33.0 notes](docs/archive/releases/RELEASE_NOTES_v3.33.0.md)
 
 ### Added
 - Strudel Pattern Deck with presets, BPM synchronization, volume, sidechain controls, and master-chain routing.
@@ -289,6 +299,4 @@ See [docs/archive/releases/](docs/archive/releases/) for detailed release notes 
 
 ---
 
-**Current release:** v3.33.0
-
-**Unreleased stabilization updated:** July 9, 2026
+**Current release:** v3.34.0 · December 13, 2026

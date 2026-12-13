@@ -67,10 +67,9 @@ GitHub Pages deployment runs only after the complete test job succeeds.
 
 ## Phase 5 — Repair release and documentation discipline
 
-**Status:** Planned
+**Status:** In progress. The [release index](../current-release/README.md), changelog, README and roadmap now share the v3.34.0 baseline.
 
-- Establish one current version source.
-- Bring `CHANGELOG.md`, README, release notes, and roadmap into agreement.
+- Follow the release index checklist when tagging subsequent builds.
 - Assign unique feature IDs; do not reuse roadmap IDs.
 - Update architecture metrics and module documentation automatically or remove volatile line counts.
 - Keep the GitHub Pages deployment and test instructions current.
@@ -89,7 +88,7 @@ GitHub Pages deployment runs only after the complete test job succeeds.
 
 ## Active workflow — session library and two-deck mixing
 
-Prioritize loading large local collections without eagerly decoding them, switching either deck during playback, sampling tracks and loops, and preserving timeline placements. Validate these workflows with real music before adding more instruments. The following experimental plan is paused; preserve existing saved stem playback.
+Use the [speaker-output gate](../AGENTS.md) after refactors. Rehearse with [real music](guides/TESTING_GUIDE.md#live-set-rehearsal): compare both bass histories before crossfading, switch decks during master WAV recording, sample loops and verify that placed clips survive. Validate these workflows with real music before adding more instruments. The following experimental plan is paused; preserve existing saved stem playback.
 
 ## Experimental stem workflow — integration checkpoint (paused)
 
@@ -104,7 +103,7 @@ If this workstream resumes, continue in this order while retaining the stabiliza
 
 **Remaining completion criteria:** both decks operate as synchronized stem players with predictable routing/export and cleanup, and large in-app projects survive save/load within documented device/storage limits. Inference success and small-fixture group tests alone do not close those items.
 
-See the [user workflow](guides/STEM_SEPARATION_GUIDE.md), [technical evidence](STEM_SEPARATION_SPIKE.md), and [roadmap checkpoint](../FEATURE_ROADMAP.md#experimental-stem-workstream-unreleased).
+See the [user workflow](guides/STEM_SEPARATION_GUIDE.md), [technical evidence](STEM_SEPARATION_SPIKE.md), and [roadmap checkpoint](../FEATURE_ROADMAP.md#experimental-stem-workstream-paused).
 
 ## Feature-development rule
 
