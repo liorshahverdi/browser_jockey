@@ -43,7 +43,7 @@ export class BeatGrid {
      * was more than 3 s ago.  Returns the computed BPM after ≥2 taps,
      * or null on the first tap.
      */
-    tap() {
+    tap(playbackRate = 1) {
         const now = Date.now();
         if (this._tapTimes.length &&
             now - this._tapTimes[this._tapTimes.length - 1] > 3000) {
@@ -60,7 +60,8 @@ export class BeatGrid {
         const tapBPM = 60000 / avgMs;
 
         if (tapBPM >= 3 && tapBPM <= 300) {
-            this.bpm = Math.round(tapBPM * 10) / 10; // 1 decimal place
+            // Taps follow the audible beat; the grid is in source time.
+            this.bpm = (Math.round(tapBPM * 10) / 10) / playbackRate;
         }
         return this.bpm;
     }

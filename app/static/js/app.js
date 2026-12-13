@@ -847,7 +847,7 @@ async function loadRecordingToTrack1() {
         const file = new File([blob], 'recording.webm', { type: 'audio/webm' });
         
         console.log('Loading audio file for waveform and analysis');
-        await loadAudioFile(file, waveform1, bpm1Display, audioElement1, zoomState1, key1Display);
+        await loadAudioFile(file, waveform1, audioElement1, zoomState1, key1Display);
 
         // Enable hot cues, beat grid, slip, sidechain — same as normal file-load path
         hotCueManager1.loadCues(fileHashFrom(file));
@@ -855,7 +855,6 @@ async function loadRecordingToTrack1() {
         hotCueBtns1.forEach(btn => btn && (btn.disabled = false));
         updateHotCueUI(1);
         updateHotCueMarkersAfterZoom(1);
-        enableBeatGridControls(1, getBPMValue(bpm1Display));
         enableLoopRollControls(1);
         setupTrackMeter(1);
         drawBeatGrid(1);
@@ -1011,14 +1010,13 @@ async function loadRecordingToTrack2() {
         const file = new File([blob], 'recording.webm', { type: 'audio/webm' });
         
         console.log('Loading audio file for waveform and analysis');
-        await loadAudioFile(file, waveform2, bpm2Display, audioElement2, zoomState2, key2Display);
+        await loadAudioFile(file, waveform2, audioElement2, zoomState2, key2Display);
 
         // Enable hot cues, beat grid, slip, sidechain — same as normal file-load path
         hotCueManager2.loadCues(fileHashFrom(file));
         hotCueBtns2.forEach(btn => btn && (btn.disabled = false));
         updateHotCueUI(2);
         updateHotCueMarkersAfterZoom(2);
-        enableBeatGridControls(2, getBPMValue(bpm2Display));
         enableLoopRollControls(2);
         setupTrackMeter(2);
         drawBeatGrid(2);
@@ -1090,6 +1088,7 @@ function applyStemTransform(trackNum) {
     else pitch.pitch = correction;
     controller.stemTransport.setRate(rate);
     controller.currentPlaybackRate = rate;
+    renderDeckBPM(trackNum);
     return true;
 }
 
@@ -3244,7 +3243,7 @@ function analyzeDeckKey(buffer, display) {
     }
 }
 
-async function loadAudioFile(file, canvas, bpmDisplay, audioElement, zoomState, keyDisplay, decoded = null) {
+async function loadAudioFile(file, canvas, audioElement, zoomState, keyDisplay, decoded = null) {
     const audioBuffer = decoded ?? await decodeLocalFile(file);
     
     // Store audio buffer for zoom
@@ -3271,7 +3270,9 @@ async function loadAudioFile(file, canvas, bpmDisplay, audioElement, zoomState, 
     drawWaveform(canvas, audioBuffer, 1.0, 0.0, color);
     
     const bpm = detectBPM(audioBuffer);
-    bpmDisplay.textContent = bpm > 0 ? bpm : '--';
+    enableBeatGridControls(trackNumber, bpm);
+    // Assigning a new media URL resets playbackRate but not the deck slider.
+    applyDeckTempo(trackNumber);
     
     analyzeDeckKey(audioBuffer, keyDisplay);
     
@@ -4387,7 +4388,6 @@ async function replaceDeckFile(number, file) {
     const decoded = performance.now();
     const first = number === 1;
     const element = first ? audioElement1 : audioElement2;
-    const bpm = first ? bpm1Display : bpm2Display;
     const manager = new AudioBufferManager(audioContext);
     manager.setAudioBuffer(buffer, `track${number}`);
     resetDeckFile(number);
@@ -4402,7 +4402,7 @@ async function replaceDeckFile(number, file) {
         bufferManager2 = manager;
     }
     await initAudioContext();
-    await loadAudioFile(file, first ? waveform1 : waveform2, bpm, element,
+    await loadAudioFile(file, first ? waveform1 : waveform2, element,
         first ? zoomState1 : zoomState2, first ? key1Display : key2Display, buffer);
     (first ? fileName1 : fileName2).textContent = file.name;
     (first ? hotCueManager1 : hotCueManager2).loadCues(fileHashFrom(file));
@@ -4410,7 +4410,6 @@ async function replaceDeckFile(number, file) {
     for (const button of first ? hotCueBtns1 : hotCueBtns2) if (button) button.disabled = false;
     updateHotCueUI(number);
     updateHotCueMarkersAfterZoom(number);
-    enableBeatGridControls(number, getBPMValue(bpm));
     enableLoopRollControls(number);
     setupTrackMeter(number);
     drawBeatGrid(number);
@@ -5948,7 +5947,7 @@ if (loopEndInput2) {
 function createQuickLoop(trackNumber, numBars) {
     const audioElement = trackNumber === 1 ? audioElement1 : audioElement2;
     const loopState = trackNumber === 1 ? loopState1 : loopState2;
-    const bpmDisplay = trackNumber === 1 ? bpm1Display : bpm2Display;
+    const bpm = (trackNumber === 1 ? beatGrid1 : beatGrid2).bpm;
     const loopRegion = trackNumber === 1 ? loopRegion1 : loopRegion2;
     const loopMarkerStart = trackNumber === 1 ? loopMarkerStart1 : loopMarkerStart2;
     const loopMarkerEnd = trackNumber === 1 ? loopMarkerEnd1 : loopMarkerEnd2;
@@ -5962,8 +5961,7 @@ function createQuickLoop(trackNumber, numBars) {
         return;
     }
     
-    const bpm = parseFloat(bpmDisplay.textContent);
-    if (isNaN(bpm) || bpm === 0) {
+    if (!bpm) {
         alert('BPM not detected. Please load an audio file with a clear beat.');
         return;
     }
@@ -6160,36 +6158,35 @@ let syncState = {
     isManualChange: true // Track if tempo change is manual or programmatic
 };
 
-// BPM Sync Functions
-function getBPMValue(bpmElement) {
-    const bpmText = bpmElement.textContent.trim();
-    if (bpmText === '--' || bpmText === '') return null;
-    const bpm = parseFloat(bpmText);
-    return isNaN(bpm) ? null : bpm;
+// The grid and loop points use source seconds. Only scale BPM for live
+// readouts and consumers that follow the playing deck, never the grid itself.
+function deckRate(number) {
+    const controller = number === 1 ? playbackController1 : playbackController2;
+    return controller?.stemTransport?.rate ?? (number === 1 ? audioElement1 : audioElement2).playbackRate;
 }
 
-function updateSyncStatus(sourceBPM, targetBPM, direction) {
-    if (sourceBPM && targetBPM) {
-        syncStatusDisplay.classList.add('active');
-        
-        // Get current tempo values to show effective BPM
-        const sourceTempo = direction === '1to2' ? parseFloat(tempoSlider1.value) : parseFloat(tempoSlider2.value);
-        const targetTempo = direction === '1to2' ? parseFloat(tempoSlider2.value) : parseFloat(tempoSlider1.value);
-        
-        const sourceEffectiveBPM = sourceBPM * sourceTempo;
-        const targetEffectiveBPM = targetBPM * targetTempo;
-        
-        if (direction === '1to2') {
-            syncStatusText.textContent = `Track 1: ${sourceBPM}×${sourceTempo.toFixed(2)} = ${sourceEffectiveBPM.toFixed(1)} BPM ↔ Track 2: ${targetBPM}×${targetTempo.toFixed(2)} = ${targetEffectiveBPM.toFixed(1)} BPM`;
-        } else {
-            syncStatusText.textContent = `Track 2: ${sourceBPM}×${sourceTempo.toFixed(2)} = ${sourceEffectiveBPM.toFixed(1)} BPM ↔ Track 1: ${targetBPM}×${targetTempo.toFixed(2)} = ${targetEffectiveBPM.toFixed(1)} BPM`;
-        }
-        
-        console.log('📊 Sync status updated:', syncStatusText.textContent);
-    } else {
-        syncStatusDisplay.classList.remove('active');
-        syncStatusText.textContent = '--';
+function liveBPM(number) {
+    return (number === 1 ? beatGrid1 : beatGrid2).bpm * deckRate(number);
+}
+
+function renderDeckBPM(number) {
+    const bpm = liveBPM(number);
+    const text = bpm ? bpm.toFixed(1) : '--';
+    (number === 1 ? bpm1Display : bpm2Display).textContent = text;
+    (number === 1 ? beatGridBPMEl1 : beatGridBPMEl2).textContent = text;
+    if (syncStatusDisplay.classList.contains('active')) {
+        updateSyncStatus(syncState.syncDirection);
     }
+}
+
+function updateSyncStatus(direction) {
+    if (!beatGrid1.bpm || !beatGrid2.bpm) return clearSyncStatus();
+    const order = direction === '2to1' ? [2, 1] : [1, 2];
+    syncStatusDisplay.classList.add('active');
+    syncStatusText.textContent = order.map(number => {
+        const source = (number === 1 ? beatGrid1 : beatGrid2).bpm;
+        return `Track ${number}: ${source.toFixed(1)}×${deckRate(number).toFixed(2)} = ${liveBPM(number).toFixed(1)} BPM`;
+    }).join(' ↔ ');
 }
 
 function clearSyncStatus() {
@@ -6200,12 +6197,9 @@ function clearSyncStatus() {
 function syncTrackBPM(sourceTrack, targetTrack) {
     if ((targetTrack === 1 ? playbackController1 : playbackController2)?.stemTransport &&
         !(targetTrack === 1 ? pitchShifter1 : pitchShifter2)) return false;
-    const sourceBPMElement = sourceTrack === 1 ? bpm1Display : bpm2Display;
-    const targetBPMElement = targetTrack === 1 ? bpm1Display : bpm2Display;
     const targetTempoSlider = targetTrack === 1 ? tempoSlider1 : tempoSlider2;
-    
-    const sourceBPM = getBPMValue(sourceBPMElement);
-    const targetBPM = getBPMValue(targetBPMElement);
+    const sourceBPM = (sourceTrack === 1 ? beatGrid1 : beatGrid2).bpm;
+    const targetBPM = (targetTrack === 1 ? beatGrid1 : beatGrid2).bpm;
     
     if (!sourceBPM || !targetBPM) {
         alert('BPM not detected for one or both tracks. Please wait for analysis to complete.');
@@ -6213,8 +6207,7 @@ function syncTrackBPM(sourceTrack, targetTrack) {
     }
     
     // Simple: calculate direct BPM ratio
-    const sourceSpeed = (sourceTrack === 1 ? playbackController1 : playbackController2)?.stemTransport?.rate ??
-        Number((sourceTrack === 1 ? tempoSlider1 : tempoSlider2).value);
+    const sourceSpeed = deckRate(sourceTrack);
     const targetStretch = (targetTrack === 1 ? playbackController1 : playbackController2)?.stemTransport
         ? Number((targetTrack === 1 ? stretchSlider1 : stretchSlider2).value) : 1;
     const tempoRatio = sourceBPM * sourceSpeed / (targetBPM * targetStretch);
@@ -6246,7 +6239,7 @@ function syncTrackBPM(sourceTrack, targetTrack) {
     
     // Update sync status display
     const direction = sourceTrack === 1 ? '1to2' : '2to1';
-    updateSyncStatus(sourceBPM, targetBPM, direction);
+    updateSyncStatus(direction);
     
     console.log(`✅ Track ${targetTrack} tempo set to ${tempoRatio.toFixed(2)}x`);
     console.log(`   Effective BPM: ${(targetBPM * tempoRatio).toFixed(1)} BPM`);
@@ -6255,8 +6248,8 @@ function syncTrackBPM(sourceTrack, targetTrack) {
 }
 
 function checkSyncButtonsState() {
-    const bpm1 = getBPMValue(bpm1Display);
-    const bpm2 = getBPMValue(bpm2Display);
+    const bpm1 = beatGrid1.bpm;
+    const bpm2 = beatGrid2.bpm;
     
     syncTrack1to2Btn.disabled = !bpm1 || !bpm2;
     syncTrack2to1Btn.disabled = !bpm1 || !bpm2;
@@ -6784,10 +6777,10 @@ window.addEventListener('loadSequencerRecording', async (event) => {
         
         // Load to the specified track
         if (trackNumber === 1) {
-            await loadAudioFile(file, waveform1, bpm1Display, audioElement1, zoomState1, key1Display);
+            await loadAudioFile(file, waveform1, audioElement1, zoomState1, key1Display);
             console.log('✅ Loaded sequencer recording to Track 1');
         } else if (trackNumber === 2) {
-            await loadAudioFile(file, waveform2, bpm2Display, audioElement2, zoomState2, key2Display);
+            await loadAudioFile(file, waveform2, audioElement2, zoomState2, key2Display);
             console.log('✅ Loaded sequencer recording to Track 2');
         }
     } catch (error) {
@@ -6797,8 +6790,26 @@ window.addEventListener('loadSequencerRecording', async (event) => {
 });
 
 // Tempo sliders
-tempoSlider1.addEventListener('input', (e) => {
-    const tempo = parseFloat(e.target.value);
+function applyDeckTempo(number) {
+    const first = number === 1;
+    const tempo = Number((first ? tempoSlider1 : tempoSlider2).value);
+    const controller = first ? playbackController1 : playbackController2;
+    (first ? tempoValue1 : tempoValue2).textContent = tempo.toFixed(2) + 'x';
+    if (controller?.stemTransport) {
+        applyStemTransform(number);
+        return;
+    }
+
+    // Without an independent pitch processor the deck uses vinyl-style speed.
+    const shifter = first ? pitchShifter1 : pitchShifter2;
+    const pitch = Number((first ? pitchSlider1 : pitchSlider2).value);
+    const media = first ? audioElement1 : audioElement2;
+    media.playbackRate = shifter ? tempo : tempo * Math.pow(2, pitch / 12);
+    controller?.setPlaybackRate(tempo);
+    renderDeckBPM(number);
+}
+
+tempoSlider1.addEventListener('input', () => {
     
     // Check if this is a manual change (user interaction)
     if (syncState.isManualChange) {
@@ -6819,29 +6830,10 @@ tempoSlider1.addEventListener('input', (e) => {
         }
     }
     
-    if (playbackController1?.stemTransport) {
-        applyStemTransform(1); tempoValue1.textContent = tempo.toFixed(2) + 'x'; return;
-    }
-    // If we have a pitch shifter, tempo is independent of pitch
-    // Otherwise, combine tempo with pitch shift (vinyl-style)
-    if (pitchShifter1) {
-        audioElement1.playbackRate = tempo;
-    } else {
-        const pitch = parseFloat(pitchSlider1.value);
-        const pitchShift = Math.pow(2, pitch / 12);
-        audioElement1.playbackRate = tempo * pitchShift;
-    }
-    
-    // Update playback controller for reverse mode
-    if (playbackController1) {
-        playbackController1.setPlaybackRate(tempo);
-    }
-    
-    tempoValue1.textContent = tempo.toFixed(2) + 'x';
+    applyDeckTempo(1);
 });
 
-tempoSlider2.addEventListener('input', (e) => {
-    const tempo = parseFloat(e.target.value);
+tempoSlider2.addEventListener('input', () => {
     
     // Check if this is a manual change (user interaction)
     if (syncState.isManualChange) {
@@ -6862,25 +6854,7 @@ tempoSlider2.addEventListener('input', (e) => {
         }
     }
     
-    if (playbackController2?.stemTransport) {
-        applyStemTransform(2); tempoValue2.textContent = tempo.toFixed(2) + 'x'; return;
-    }
-    // If we have a pitch shifter, tempo is independent of pitch
-    // Otherwise, combine tempo with pitch shift (vinyl-style)
-    if (pitchShifter2) {
-        audioElement2.playbackRate = tempo;
-    } else {
-        const pitch = parseFloat(pitchSlider2.value);
-        const pitchShift = Math.pow(2, pitch / 12);
-        audioElement2.playbackRate = tempo * pitchShift;
-    }
-    
-    // Update playback controller for reverse mode
-    if (playbackController2) {
-        playbackController2.setPlaybackRate(tempo);
-    }
-    
-    tempoValue2.textContent = tempo.toFixed(2) + 'x';
+    applyDeckTempo(2);
 });
 
 // Stretch sliders (offline timestretching with visual feedback)
@@ -6986,6 +6960,7 @@ pitchSlider1.addEventListener('input', (e) => {
         const pitchShift = Math.pow(2, pitch / 12);
         const baseTempo = parseFloat(tempoSlider1.value) || 1.0;
         audioElement1.playbackRate = baseTempo * pitchShift;
+        renderDeckBPM(1);
         console.log(`Track 1 pitch: ${pitch} semitones (vinyl-style, affects tempo) - playbackRate=${audioElement1.playbackRate.toFixed(3)}`);
     }
     
@@ -7019,6 +6994,7 @@ pitchSlider2.addEventListener('input', (e) => {
         const pitchShift = Math.pow(2, pitch / 12);
         const baseTempo = parseFloat(tempoSlider2.value) || 1.0;
         audioElement2.playbackRate = baseTempo * pitchShift;
+        renderDeckBPM(2);
         console.log(`Track 2 pitch: ${pitch} semitones (vinyl-style, affects tempo)`);
     }
     
@@ -7743,10 +7719,8 @@ function enableBeatGridControls(trackNumber, bpm) {
     const tap     = trackNumber === 1 ? tapTempo1       : tapTempo2;
     const left    = trackNumber === 1 ? nudgeLeft1      : nudgeLeft2;
     const right   = trackNumber === 1 ? nudgeRight1     : nudgeRight2;
-    const bpmEl   = trackNumber === 1 ? beatGridBPMEl1  : beatGridBPMEl2;
 
     bg.setBPM(bpm);
-    bpmEl.textContent = bpm ? bpm.toFixed(1) : '--';
 
     [toggle, snap, tap, left, right].forEach(el => el && (el.disabled = false));
 }
@@ -7760,7 +7734,6 @@ function initBeatGridControls(trackNumber) {
     const cntEl   = trackNumber === 1 ? tapCount1       : tapCount2;
     const left    = trackNumber === 1 ? nudgeLeft1      : nudgeLeft2;
     const right   = trackNumber === 1 ? nudgeRight1     : nudgeRight2;
-    const bpmEl   = trackNumber === 1 ? beatGridBPMEl1  : beatGridBPMEl2;
 
     if (!toggle) return; // guard against missing DOM
 
@@ -7778,10 +7751,11 @@ function initBeatGridControls(trackNumber) {
     });
 
     tap.addEventListener('click', () => {
-        const newBPM = bg.tap();
+        const newBPM = bg.tap(deckRate(trackNumber));
         cntEl.textContent = bg.getTapCount();
         if (newBPM !== null) {
-            bpmEl.textContent = newBPM.toFixed(1);
+            renderDeckBPM(trackNumber);
+            checkSyncButtonsState();
             drawBeatGrid(trackNumber);
         }
     });
@@ -9103,11 +9077,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Pattern Deck BPM sync — F-021
     document.getElementById('patternDeckSyncT1')?.addEventListener('click', () => {
-        const bpm = getBPMValue(bpm1Display);
+        const bpm = liveBPM(1);
         if (bpm) patternDeck.syncBPM(bpm);
     });
     document.getElementById('patternDeckSyncT2')?.addEventListener('click', () => {
-        const bpm = getBPMValue(bpm2Display);
+        const bpm = liveBPM(2);
         if (bpm) patternDeck.syncBPM(bpm);
     });
 
@@ -9152,7 +9126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lofiStation.regenerate();
     });
     document.getElementById('lofiSyncT1')?.addEventListener('click', () => {
-        const bpm = getBPMValue(bpm1Display);
+        const bpm = liveBPM(1);
         if (bpm) {
             lofiStation.syncBPM(bpm);
             const display = document.getElementById('lofiBpmDisplay');
@@ -9162,7 +9136,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     document.getElementById('lofiSyncT2')?.addEventListener('click', () => {
-        const bpm = getBPMValue(bpm2Display);
+        const bpm = liveBPM(2);
         if (bpm) {
             lofiStation.syncBPM(bpm);
             const display = document.getElementById('lofiBpmDisplay');
