@@ -149,11 +149,6 @@ h1 {
         grid-template-columns: repeat(4, 1fr);
     }
 
-    /* Prevent 7 slider containers from stretching into one overflowing row */
-    .tempo-volume-row {
-        flex-wrap: wrap;
-    }
-
     .beat-grid-controls-row {
         flex-wrap: wrap;
     }
@@ -654,8 +649,30 @@ h1 {
 .tempo-volume-row {
     margin-top: 15px;
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     justify-content: space-between;
+}
+
+/* The decks get narrower when the mixer moves between them. Keep the
+   faders aligned and reserve a separate line for changing values. */
+@media (min-width: 1401px) {
+    .tempo-volume-row {
+        gap: 4px;
+    }
+
+    .tempo-volume-row > div {
+        padding-inline: 2px;
+    }
+
+    .tempo-volume-row > div label {
+        font-size: clamp(12px, 0.86vw, 14px);
+    }
+
+    .tempo-volume-row label span {
+        display: block;
+        white-space: nowrap;
+    }
 }
 
 .tempo-control-inline {
@@ -5154,10 +5171,6 @@ body.sequencer-fullscreen .visualization-wrapper {
         max-width: 100%;
     }
 
-    /* Prevent the 7 slider containers from overflowing at tablet widths */
-    .tempo-volume-row {
-        flex-wrap: wrap;
-    }
 }
 
 /* 480 px — mobile: single-column, larger tap targets, hide 3-D visualiser */
