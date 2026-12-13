@@ -1,0 +1,128 @@
+// Opt-in measurements only. Keep counters, never filenames, audio or an event log.
+let activeMonitor = null;
+
+export function performanceSnapshot() {
+    return activeMonitor?.snapshot() ?? null;
+}
+
+function durationStats() {
+    return { count: 0, lastMs: 0, maxMs: 0, totalMs: 0 };
+}
+
+function observeDuration(stats, ms) {
+    stats.count++;
+    stats.lastMs = Math.round(ms);
+    stats.maxMs = Math.max(stats.maxMs, stats.lastMs);
+    stats.totalMs += stats.lastMs;
+}
+
+function sourceBytes(clips) {
+    // Deck and sequencer frequently reference the same AudioBuffer.
+    const unique = new Set();
+    let bytes = 0;
+    for (const { audioBuffer } of clips.values()) {
+        if (!audioBuffer || unique.has(audioBuffer)) continue;
+        unique.add(audioBuffer);
+        bytes += audioBuffer.length * audioBuffer.numberOfChannels * 4;
+    }
+    return bytes;
+}
+
+export class PerformanceMonitor {
+    constructor() {
+        this.loads = durationStats();
+        this.decodes = durationStats();
+        this.longTasks = null;
+        this.recording = null;
+    }
+
+    mount(readEngine) {
+        activeMonitor = this;
+        this.readEngine = readEngine;
+        if (globalThis.PerformanceObserver?.supportedEntryTypes.includes('longtask')) {
+            this.longTasks = durationStats();
+            this.observer = new PerformanceObserver(list => {
+                for (const task of list.getEntries()) observeDuration(this.longTasks, task.duration);
+            });
+            this.observer.observe({ type: 'longtask' });
+        }
+
+        this.panel = document.createElement('details');
+        this.panel.id = 'performancePanel';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Live performance diagnostics';
+        const output = document.createElement('pre');
+        output.style.whiteSpace = 'pre-wrap';
+        this.panel.append(summary, output);
+        document.getElementById('trackLibrary').after(this.panel);
+        const render = () => { output.textContent = describe(this.snapshot()); };
+        this.panel.ontoggle = () => {
+            clearInterval(this.timer);
+            if (this.panel.open) {
+                render();
+                this.timer = setInterval(render, 1000);
+            }
+        };
+    }
+
+    deckLoaded(start, decoded) {
+        observeDuration(this.decodes, decoded - start);
+        observeDuration(this.loads, performance.now() - start);
+    }
+
+    beginTake(rate) {
+        this.recording = { rate, bytes: 0, pending: 0, maxPending: 0, writes: durationStats() };
+    }
+
+    // This measures the main-thread queue, not undelivered audio-thread messages.
+    queuedBlock() {
+        const take = this.recording;
+        take.pending++;
+        take.maxPending = Math.max(take.maxPending, take.pending);
+        const queued = performance.now();
+        return bytes => {
+            take.pending--;
+            take.bytes = bytes;
+            observeDuration(take.writes, performance.now() - queued);
+        };
+    }
+
+    discardPending() {
+        if (this.recording) this.recording.pending = 0;
+    }
+
+    snapshot() {
+        const { context, clips, workers, phase } = this.readEngine();
+        return structuredClone({
+            audio: context?.state ?? 'not started',
+            sources: clips.size,
+            sourcePcmBytes: sourceBytes(clips),
+            keyWorkers: workers,
+            loads: this.loads,
+            decodes: this.decodes,
+            longTasks: this.longTasks,
+            phase,
+            recording: this.recording
+        });
+    }
+
+    destroy() {
+        clearInterval(this.timer);
+        this.observer?.disconnect();
+        this.panel.remove();
+        activeMonitor = null;
+    }
+}
+
+function describe({ audio, sources, sourcePcmBytes, keyWorkers, loads, decodes, longTasks, phase, recording }) {
+    const lines = [
+        `Audio: ${audio} · ${keyWorkers} key workers · ${sources} source clips (${(sourcePcmBytes / 1048576).toFixed(1)} MiB PCM)`,
+        `Deck loads: ${loads.count} · latest ${loads.lastMs} ms (read/setup/decode ${decodes.lastMs} ms) · worst ${loads.maxMs} ms`,
+        longTasks ? `UI tasks ≥50 ms: ${longTasks.count} · worst ${longTasks.maxMs} ms` : 'UI long-task reporting unavailable',
+        `Live WAV: ${phase}`
+    ];
+    if (recording) {
+        lines.push(`Written: ${(recording.bytes / 1e6).toFixed(1)} MB · pending blocks: ${recording.pending} (peak ${recording.maxPending}) · worst queue + write ${recording.writes.maxMs} ms`);
+    }
+    return lines.join('\n');
+}

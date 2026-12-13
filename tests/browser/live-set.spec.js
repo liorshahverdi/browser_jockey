@@ -60,6 +60,9 @@ test('one streaming WAV includes consecutive deck swaps and a simultaneous mix',
         };
     });
     await page.goto('/browser_jockey/');
+    await expect(page.locator('#performancePanel')).toHaveCount(0);
+    await page.goto('/browser_jockey/?diagnostics=1');
+    await expect(page.locator('#performancePanel')).toHaveCount(1);
     await page.click('#libraryToggle');
     await page.locator('#libraryFiles').setInputFiles([tone(440),tone(660),tone(880)]);
     async function play(deck,hz) {
@@ -99,6 +102,17 @@ test('one streaming WAV includes consecutive deck swaps and a simultaneous mix',
         }
         return {bytes:file.size, data:header.getUint32(40,true), channels:header.getUint16(22,true), windows};
     });
+    const metrics = await page.evaluate(async () => {
+        const { performanceSnapshot } = await import('./app/static/js/modules/performance-monitor.js');
+        return performanceSnapshot();
+    });
+    expect(metrics.loads.count).toBe(3);
+    expect(metrics.loads.maxMs).toBeGreaterThan(0);
+    expect(metrics.sources).toBe(2);
+    expect(metrics.recording.bytes).toBe(result.data);
+    expect(metrics.recording.maxPending).toBeGreaterThan(0);
+    expect(metrics.recording.pending).toBe(0);
+    expect(JSON.stringify(metrics)).not.toContain('440.wav');
     expect(result.data).toBe(result.bytes-44);
     expect(result.channels).toBe(2);
     expect(result.windows).toContainEqual([true,false,false]);

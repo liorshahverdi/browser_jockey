@@ -41,8 +41,9 @@ function protectTake(event) {
 }
 
 export class LiveWav {
-    constructor(update) {
+    constructor(update, monitor = null) {
         this.update = update;
+        this.monitor = monitor;
         this.phase = 'idle';
     }
 
@@ -70,6 +71,7 @@ export class LiveWav {
             this.stream = await handle.createWritable();
             this.writer = new WavWriter(this.stream, context.sampleRate);
             await this.writer.begin();
+            this.monitor?.beginTake(context.sampleRate);
             this.source = source;
             this.name = handle.name;
             this.queue = Promise.resolve();
@@ -98,8 +100,10 @@ export class LiveWav {
 
     receive(data) {
         if (data.done) return this.finish(data.reason);
+        const completed = this.monitor?.queuedBlock();
         this.queue = this.queue.then(async () => {
             const full = await this.writer.append(data);
+            completed?.(this.writer.bytes);
             if (full) this.finish('WAV size limit reached');
             else if (this.phase === 'recording') {
                 this.node.port.postMessage('written');
@@ -144,6 +148,7 @@ export class LiveWav {
     async fail(error, cancelled = false) {
         if (this.phase === 'failed' || this.phase === 'idle') return;
         this.phase = 'failed';
+        this.monitor?.discardPending();
         this.disconnect();
         try { await this.stream?.abort(); } catch { /* stream may already be errored */ }
         this.reset(cancelled ? 'Recording cancelled.' : `WAV not saved: ${error.message}`, !cancelled);

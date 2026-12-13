@@ -11,6 +11,7 @@ import {
 } from './modules/loop-controls.js';
 import { AudioBufferManager } from './modules/audio-buffer-manager.js';
 import { PlaybackController } from './modules/playback-controller.js';
+import { PerformanceMonitor } from './modules/performance-monitor.js';
 import { LiveWav, clock } from './modules/live-wav.js';
 import { mountTrackLibrary } from './modules/track-library.js';
 import { DeckStemPreparation } from './modules/deck-stem-preparation.js';
@@ -672,6 +673,8 @@ liveIndicator.onclick = () => {
     liveStatus.scrollIntoView({block:'center'});
     if (liveSet.phase === 'idle') liveIndicator.hidden = true;
 };
+const performanceMonitor = new URLSearchParams(location.search).get('diagnostics') === '1'
+    ? new PerformanceMonitor() : null;
 let displayedPhase = 'idle';
 const liveSet = new LiveWav((message, problem = false) => {
     const busy = liveSet.phase !== 'idle';
@@ -689,7 +692,7 @@ const liveSet = new LiveWav((message, problem = false) => {
     stopRecordBtn.style.display = busy ? 'inline-block' : 'none';
     stopRecordBtn.disabled = liveSet.phase !== 'recording';
     checkDualTrackButtonsState();
-});
+}, performanceMonitor);
 if (diskSupported) {
     liveButton.hidden = false;
     recordBtn.textContent = 'Record short clip';
@@ -4380,7 +4383,9 @@ function resetDeckFile(number) {
 // Both deck pickers, deck drops and library rows share one replacement path.
 async function loadDeckFile(number, file) {
     // Do not stop the current source when the replacement cannot be decoded.
+    const started = performance.now();
     const buffer = await decodeLocalFile(file);
+    const decoded = performance.now();
     const first = number === 1;
     const element = first ? audioElement1 : audioElement2;
     const bpm = first ? bpm1Display : bpm2Display;
@@ -4424,6 +4429,7 @@ async function loadDeckFile(number, file) {
             console.warn('Visualization unavailable; deck audio still loaded.', error);
         }
     }
+    performanceMonitor?.deckLoaded(started, decoded);
 }
 
 // Waveform click for Track 1 - set loop points or seek
@@ -9307,8 +9313,15 @@ const cameraStemPanel = sequencer.stemToolsEnabled && new CameraStemPanel({
         settingsContainer: thereminSettings, videoContainer: thereminVideoContainer })
 });
 
+performanceMonitor?.mount(() => ({
+    context: audioContext,
+    clips: sequencer.clips,
+    workers: keyWorkers.size,
+    phase: liveSet.phase
+}));
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
+    performanceMonitor?.destroy();
     for (const worker of keyWorkers.values()) worker.terminate();
     keyWorkers.clear();
     if (cameraStemPanel) cameraStemPanel.destroy();
