@@ -297,23 +297,16 @@ export function drawRecordingWaveform(recordingAnalyser, canvas, recordingState)
     draw();
 }
 
-// Convert AudioBuffer to WAV format
-export function audioBufferToWav(audioBuffer) {
-    const numberOfChannels = audioBuffer.numberOfChannels;
-    const sampleRate = audioBuffer.sampleRate;
+// PCM16 header shared by short exports and streamed master recordings.
+export function wavHeader(sampleRate, numberOfChannels, dataLength) {
+    if (dataLength > 0xffffffff - 36) throw new RangeError('WAV exceeds RIFF size limit.');
     const format = 1; // PCM
     const bitDepth = 16;
     
     const bytesPerSample = bitDepth / 8;
     const blockAlign = numberOfChannels * bytesPerSample;
     
-    const data = [];
-    for (let i = 0; i < audioBuffer.numberOfChannels; i++) {
-        data.push(audioBuffer.getChannelData(i));
-    }
-    
-    const dataLength = audioBuffer.length * numberOfChannels * bytesPerSample;
-    const buffer = new ArrayBuffer(44 + dataLength);
+    const buffer = new ArrayBuffer(44);
     const view = new DataView(buffer);
     
     // Write WAV header
@@ -336,7 +329,17 @@ export function audioBufferToWav(audioBuffer) {
     view.setUint16(34, bitDepth, true);
     writeString(36, 'data');
     view.setUint32(40, dataLength, true);
-    
+    return buffer;
+}
+
+export function audioBufferToWav(audioBuffer) {
+    const { numberOfChannels, sampleRate, length } = audioBuffer;
+    const data = Array.from({length: numberOfChannels}, (_, i) => audioBuffer.getChannelData(i));
+    const dataLength = length * numberOfChannels * 2;
+    const header = wavHeader(sampleRate, numberOfChannels, dataLength);
+    const buffer = new ArrayBuffer(44 + dataLength);
+    new Uint8Array(buffer).set(new Uint8Array(header));
+    const view = new DataView(buffer);
     // Write interleaved audio data
     let offset = 44;
     for (let i = 0; i < audioBuffer.length; i++) {

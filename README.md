@@ -722,11 +722,24 @@ See [ADSR creative use cases](docs/features/ADSR_CREATIVE_USE_CASES.md) for 15+ 
 **Use Cases**: Live performance prep, multi-track compositions, mashups, remixing, layering workflows, sampling, beat making
 
 ### Recording
+
+#### Live DJ sets — stereo WAV to disk (unreleased)
+
+1. Use a desktop browser with `showSaveFilePicker` and AudioWorklet on HTTPS or localhost. Load a deck, then choose **Master Recording → Record live WAV to disk**. Choose a new file. Wait for **● REC** before starting a set, or start capture during playback.
+2. Mix, loop and change tracks from the library as often as needed. The tap stays on the post-limiter master, independent of deck loading. Clicking the floating timer returns to the recording controls.
+3. Click **Stop Recording** and wait for **Saved** before leaving the page. The file is already at the selected location. This path does not create a second in-memory preview, re-decode the set, or upload it anywhere.
+
+**Plan storage before the show.** PCM16 stereo uses 4 bytes per frame: at 48 kHz allow 0.69 GB/hour (2.76 GB for four hours) plus free space for browser temporary files. Classic WAV has a 4 GiB size boundary: about 6h12 at 48 kHz, 3h06 at 96 kHz. The countdown is the format limit, not a disk-space estimate. Reaching that boundary or filling the bounded write queue stops capture early and attempts to finalize the captured prefix. A disk error can lose the take. Browsers can stage writes until close: keep the computer awake, the tab open and audio running. This is not crash recovery. Test your browser and drive with a practice take before a show.
+
+#### Short clips — in-app preview and conversion
+
+The original browser recorder remains available for short clips and **Play Both & Record Short Clip**. It decodes the take for waveform and conversion; do not use it as a multi-hour fallback.
+
 1. Set up your mix (volume, tempo, loops, effects)
 2. (Optional) Enable microphone for voice/instrument input
 3. (Optional) Enable vocoder and/or auto-tune effects
 4. (Optional) Capture tab audio for remixing online content
-5. Click "Start Recording"
+5. Click **Record short clip** (or **Start Recording** if direct disk recording is unavailable)
 6. Perform your mix
 7. Click "Stop Recording"
 8. Choose what to do with your recording:

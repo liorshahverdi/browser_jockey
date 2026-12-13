@@ -11,6 +11,7 @@ import {
 } from './modules/loop-controls.js';
 import { AudioBufferManager } from './modules/audio-buffer-manager.js';
 import { PlaybackController } from './modules/playback-controller.js';
+import { LiveWav, clock } from './modules/live-wav.js';
 import { mountTrackLibrary } from './modules/track-library.js';
 import { DeckStemPreparation } from './modules/deck-stem-preparation.js';
 import { CameraStemPanel } from './modules/camera-stem-panel.js';
@@ -662,8 +663,48 @@ const recordingElements = {
     exportGroup: recordingExportGroup
 };
 
+const liveButton = document.getElementById('recordLiveWavBtn');
+const liveStatus = document.getElementById('liveWavStatus');
+const liveIndicator = document.getElementById('liveSetIndicator');
+const diskSupported = Boolean(window.showSaveFilePicker && window.AudioWorkletNode);
+liveIndicator.onclick = () => {
+    document.querySelector('[data-tab="mixer"]').click();
+    liveStatus.scrollIntoView({block:'center'});
+    if (liveSet.phase === 'idle') liveIndicator.hidden = true;
+};
+let displayedPhase = 'idle';
+const liveSet = new LiveWav((message, problem = false) => {
+    const busy = liveSet.phase !== 'idle';
+    liveStatus.textContent = message;
+    liveIndicator.hidden = !busy && !problem;
+    liveIndicator.textContent = problem ? '⚠ Check WAV recording' : `● ${liveSet.phase.toUpperCase()}`;
+    if (liveSet.phase === 'recording') {
+        const {bytes, rate} = liveSet.writer;
+        liveIndicator.textContent = `● REC ${clock(bytes / (rate * 4))}`;
+    }
+    if (displayedPhase === liveSet.phase) return;
+    displayedPhase = liveSet.phase;
+    liveButton.style.display = busy ? 'none' : 'inline-block';
+    recordBtn.style.display = busy ? 'none' : 'inline-block';
+    stopRecordBtn.style.display = busy ? 'inline-block' : 'none';
+    stopRecordBtn.disabled = liveSet.phase !== 'recording';
+    checkDualTrackButtonsState();
+});
+if (diskSupported) {
+    liveButton.hidden = false;
+    recordBtn.textContent = 'Record short clip';
+    liveStatus.textContent = 'Long set? Choose live WAV. Allow ~0.7 GB/hour at 48 kHz. Stop to finalize before closing.';
+    liveButton.onclick = () => {
+        if (limiterNode && !recordingState.isRecording) void liveSet.start(limiterNode);
+    };
+} else {
+    liveButton.style.display = 'none';
+    liveStatus.textContent = 'Short recordings only. Direct WAV recording needs a desktop browser with a local save picker and AudioWorklet.';
+}
+
 // Wrapper functions
 function startRecording() {
+    if (liveSet.phase !== 'idle' || recordingState.isRecording) return false;
     const success = startRecordingModule(
         audioContext,
         recordingDestination,
@@ -672,6 +713,9 @@ function startRecording() {
         recordingState
     );
     if (success) {
+        recordingState.isRecording = true;
+        checkDualTrackButtonsState();
+        liveButton.style.display = 'none';
         // Keep reference for compatibility
         mediaRecorder = recordingState.mediaRecorder;
         recordedChunks = recordingState.chunks;
@@ -679,10 +723,15 @@ function startRecording() {
         recordingInterval = recordingState.interval;
         recordingAnimationId = recordingState.animationId;
     }
+    return success;
 }
 
 function stopRecording() {
+    if (liveSet.phase !== 'idle') return liveSet.stop();
     stopRecordingModule(recordingState, recordingElements);
+    recordingState.isRecording = false;
+    checkDualTrackButtonsState();
+    if (diskSupported) liveButton.style.display = 'inline-block';
     // Update blob reference for compatibility
     recordedBlob = recordingState.blob;
 }
@@ -1217,7 +1266,7 @@ function checkDualTrackButtonsState() {
     const bothTracksLoaded = track1Loaded && track2Loaded;
     
     playBothBtn.disabled = !bothTracksLoaded;
-    playBothRecordBtn.disabled = !bothTracksLoaded;
+    playBothRecordBtn.disabled = !bothTracksLoaded || liveSet.phase !== 'idle' || recordingState.isRecording;
 }
 
 // Play both tracks simultaneously
@@ -1268,7 +1317,7 @@ async function playBothAndRecord() {
     await initAudioContext();
     audioContext.resume().then(() => {
         // Start recording first
-        startRecording();
+        if (!startRecording()) return;
         
         // Then start both tracks
         audioElement1.play();
@@ -8602,6 +8651,7 @@ function initMasterLimiter() {
     limiterNode.connect(analyser);
     limiterNode.connect(recordingDestination);
     limiterNode.connect(recordingAnalyser);
+    liveButton.disabled = false;
 
     masterMeterAnalyser = audioContext.createAnalyser();
     masterMeterAnalyser.fftSize = 256;
@@ -9242,7 +9292,7 @@ const deckStemPanels = (sequencer.stemToolsEnabled ? [1, 2] : []).map(number => 
         preparing: sequencer.stemPreparation.busy || deckStemPanels.some(panel => panel.busy),
         compatible: element.paused && !controller?.isPlaying && !controller?.bufferSourceStarted && !loop.reverse && !slip.enabled &&
             !window[`tabCaptureState${number}`]?.isTabCapture && !sequencer.isPlaying && !sequencer.isRecording &&
-            recordingState.mediaRecorder?.state !== 'recording' &&
+            liveSet.phase === 'idle' && recordingState.mediaRecorder?.state !== 'recording' &&
             Number(document.getElementById(`tempoSlider${number}`).value) === 1 &&
             Number(document.getElementById(`stretchSlider${number}`).value) === 1 &&
             Number(document.getElementById(`pitchSlider${number}`).value) === 0 };

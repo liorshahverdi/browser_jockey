@@ -3958,6 +3958,21 @@ body.oscilloscope-fullscreen {
     }
 }
 /* Tab Navigation Styles */
+#liveSetIndicator:not([hidden]) {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 1000;
+    padding: 9px 14px;
+    border: 1px solid #ff8b9e;
+    border-radius: 8px;
+    color: white;
+    background: #791a32;
+    font: 600 14px monospace;
+    cursor: pointer;
+}
+#liveWavStatus { font-size: 13px; overflow-wrap: anywhere; }
+
 .tab-navigation {
     display: flex;
     gap: 10px;
