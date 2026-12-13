@@ -6,6 +6,38 @@ function tone(hz) {
     return {name:`${hz}.wav`, mimeType:'audio/wav', buffer:Buffer.from(encodeFloatWav([samples,samples]))};
 }
 
+test('3D frames pause offscreen and resume when the visualizer returns', async ({page}) => {
+    await page.addInitScript(() => {
+        window.framesDrawn = 0;
+        for (const gl of [WebGLRenderingContext, WebGL2RenderingContext]) {
+            const clear = gl.prototype.clear;
+            gl.prototype.clear = function(mask) {
+                if (this.canvas.parentElement?.id === 'visualizer-container') window.framesDrawn++;
+                return clear.call(this, mask);
+            };
+        }
+    });
+    await page.goto('/browser_jockey/');
+    await page.locator('#audioFile1').setInputFiles(tone(440));
+    await page.click('#playBtn1');
+    const visualizer = page.locator('#visualizer-container canvas');
+    await visualizer.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => window.framesDrawn > 2);
+    await page.locator('#libraryToggle').scrollIntoViewIfNeeded();
+    await expect(visualizer).not.toBeInViewport();
+    const pausedAt = await page.evaluate(async () => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        await frame();
+        await frame();
+        const before = window.framesDrawn;
+        for (let i = 0; i < 5; i++) await frame();
+        return {before, after: window.framesDrawn};
+    });
+    expect(pausedAt.after).toBe(pausedAt.before);
+    await visualizer.scrollIntoViewIfNeeded();
+    await page.waitForFunction(before => window.framesDrawn > before, pausedAt.after);
+});
+
 test('key analysis runs off the UI thread and reports the replacement deck key', async ({page}) => {
     await page.addInitScript(() => {
         window.keyWorkers = 0;

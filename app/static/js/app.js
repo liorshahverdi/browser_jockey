@@ -3774,6 +3774,13 @@ async function initAudioContext() {
     }
 }
 
+// Keep VU meters and analysis running, but don't queue WebGL work while
+// the performer is looking at the decks instead of the visualizer.
+let visualizerVisible = true;
+const visualizerObserver = typeof IntersectionObserver === 'undefined' ? null
+    : new IntersectionObserver(([entry]) => { visualizerVisible = entry.isIntersecting; });
+visualizerObserver?.observe(container);
+
 // Initialize Three.js
 function initThreeJS() {
     scene = new THREE.Scene();
@@ -8775,7 +8782,10 @@ function animate() {
         trebleLevel = trebleSum / 255;
         
         detectMusicalKey();
-        
+    }
+
+    if (!visualizerVisible) return;
+    if (analyser && dataArray) {
         if (currentMode === 'circle') {
             visualizationObjects.forEach((bar, i) => {
                 const dataIndex = Math.min(
@@ -9321,6 +9331,7 @@ performanceMonitor?.mount(() => ({
 }));
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
+    visualizerObserver?.disconnect();
     performanceMonitor?.destroy();
     for (const worker of keyWorkers.values()) worker.terminate();
     keyWorkers.clear();
