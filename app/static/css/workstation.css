@@ -1,0 +1,175 @@
+/* Shared surfaces. Reserve saturated colors for deck identity and live state. */
+:root {
+    --base: #0c1016;
+    --panel: #171e28;
+    --inset: #10161f;
+    --line: #313d4b;
+    --ink: #edf3fa;
+    --muted: #b4c1d1;
+    --accent: #74d9ed;
+    --deck-two: #c6a5ff;
+    scroll-padding-top: 58px;
+}
+
+body {
+    background: var(--base);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    accent-color: var(--accent);
+}
+
+.page-header { margin-bottom: 16px; }
+.page-header h1 {
+    background: none;
+    animation: none;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+    text-align: left;
+    font: 700 1.25rem system-ui, sans-serif;
+    text-transform: none;
+    letter-spacing: -.03em;
+}
+
+.controls {
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+.tab-navigation, .mixer-shortcuts {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 8px;
+}
+
+.mixer-shortcuts {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.mixer-shortcuts label, .mixer-shortcuts a, .tab-navigation .tab-btn {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font: 600 .875rem system-ui, sans-serif;
+    padding: 8px 12px;
+    border-radius: 5px;
+    text-decoration: none;
+    cursor: pointer;
+    transform: none;
+    box-shadow: none;
+}
+
+.mixer-shortcuts label { margin-left: auto; }
+.mixer-shortcuts a[href="#deck1"] { color: var(--accent); }
+.mixer-shortcuts a[href="#deck2"] { color: var(--deck-two); }
+.mixer-shortcuts a[href="#recording"] { color: #ff9eaa; }
+.mixer-shortcuts a:hover, .tab-navigation .tab-btn:is(.active, :hover) {
+    background: #304055;
+    color: white;
+}
+
+.mixer-shortcuts:not(:has(+ #mixer-tab.active)) { display: none; }
+.mixer-shortcuts:has(#showMixerTips:not(:checked)) + #mixer-tab :is(.hot-cues-hint, .beat-grid-hint) {
+    display: none;
+}
+
+#performancePanel {
+    font-size: .875rem;
+    color: var(--muted);
+    margin: 10px 0;
+}
+#performancePanel summary { cursor: pointer; }
+#deck2 {
+    --accent: var(--deck-two);
+    accent-color: var(--accent);
+}
+
+.dj-decks-container > :is(.track-upload:not(.drag-over), .dj-mixer-section),
+#master, #mixer-tab > :is(.keyboard-sampler-section, .camera-theremin-section, .pattern-deck-section, .lofi-station-section) {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.dj-decks-container .track-upload > label:first-child, .dj-mixer-section .mixer-header {
+    display: block;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid currentColor;
+    border-radius: 0;
+    font: 700 1rem system-ui, sans-serif;
+    text-transform: uppercase;
+    text-shadow: none;
+    letter-spacing: .08em;
+    text-align: left;
+    padding: 0 0 10px;
+}
+.dj-mixer-section .mixer-header { color: var(--ink); }
+
+:is(#mixer-tab, #master) :is(.dual-controls-header, .sync-header, .crossfader-header, .mic-header,
+    .sampler-header, .master-title, .effects-header, .export-header, .recording-header) {
+    color: var(--ink);
+    font: 650 1rem system-ui, sans-serif;
+    letter-spacing: normal;
+    text-shadow: none;
+}
+
+:is(#mixer-tab, #master) :is(.hot-cues-section, .beat-grid-section, .dual-track-controls-section,
+    .sync-controls-section, .crossfader-section, .microphone-section, .effects-section,
+    .export-section, .recording-section, .tempo-volume-row > div) {
+    background: var(--inset);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+#mixer-tab :is(.upload-btn, .control-btn-small:not(.active), .control-btn:not(.active), select) {
+    color: var(--ink);
+    background: #253040;
+    border: 1px solid #415168;
+    border-radius: 6px;
+    box-shadow: none;
+    text-shadow: none;
+    transform: none;
+    transition: background .12s, border-color .12s;
+}
+#mixer-tab .control-btn-small::before { display: none; }
+#mixer-tab :is(.upload-btn, .control-btn-small, .control-btn):hover:not(:disabled) {
+    border-color: var(--accent);
+}
+.controls :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+#master #recordLiveWavBtn:enabled {
+    background: #ae2941;
+    border-color: #ed657d;
+    color: white;
+    box-shadow: none;
+}
+
+.tempo-volume-row > div label span, .crossfader-value span {
+    color: var(--accent);
+    text-shadow: none;
+    font-variant-numeric: tabular-nums;
+}
+.tempo-volume-row > div label span { display: block; }
+.crossfader-labels .crossfader-label-left { color: var(--accent); }
+.crossfader-labels .crossfader-label-right { color: var(--deck-two); }
+.crossfader-control .crossfader-slider {
+    background: linear-gradient(to right, var(--accent), #738098, var(--deck-two));
+    box-shadow: none;
+}

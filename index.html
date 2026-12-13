@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="app/static/css/style.css?v=5">
     <link rel="stylesheet" href="app/static/css/stem-preparation.css">
     <link rel="stylesheet" href="app/static/css/track-library.css">
+    <link rel="stylesheet" href="app/static/css/workstation.css">
     <style>
     /* Mobile overrides — inlined to bypass CSS file caching */
     body { overflow-x: hidden; }
@@ -70,8 +71,8 @@
         <div class="controls">
             <!-- Tab Navigation -->
             <div class="tab-navigation">
-                <button class="tab-btn active" data-tab="mixer">🎛️ DJ Mixer</button>
-                <button class="tab-btn" data-tab="sequencer">🎼 Sequencer</button>
+                <button class="tab-btn active" data-tab="mixer">DJ Mixer</button>
+                <button class="tab-btn" data-tab="sequencer">Sequencer</button>
             </div>
 
             <details id="trackLibrary">
@@ -91,13 +92,26 @@
                 </div>
             </details>
 
+            <nav class="mixer-shortcuts" aria-label="Mixer sections">
+                <a href="#deck1">Deck 1</a>
+                <a href="#mixer">Mixer</a>
+                <a href="#deck2">Deck 2</a>
+                <a href="#microphone">Mic</a>
+                <a href="#sampler">Sampler</a>
+                <a href="#patterns">Patterns</a>
+                <a href="#master">Master</a>
+                <a href="#recording">Recording</a>
+                <a href="#trackLibrary">↑ Library</a>
+                <label><input type="checkbox" id="showMixerTips"> Show tips</label>
+            </nav>
+
             <!-- DJ Mixer Tab -->
             <div id="mixer-tab" class="tab-content active">
             <!-- DJ Layout: Three Column Layout (Track 1 | Mixer | Track 2) -->
             <div class="dj-decks-container">
                 <!-- Left Column: Track 1 -->
-                <div class="track-upload">
-                    <label>Track 1</label>
+                <div class="track-upload" id="deck1">
+                    <label>Deck 1</label>
                     
                     <!-- Vinyl Animation -->
                     <div class="vinyl-animation" id="vinylAnimation1" style="display: none;">
@@ -384,12 +398,12 @@
                 </div>
                 
                 <!-- Center Column: DJ Mixer Section -->
-                <div class="dj-mixer-section">
-                    <div class="mixer-header">🎛️ DJ MIXER</div>
+<div class="dj-mixer-section" id="mixer">
+                    <div class="mixer-header">Mixer</div>
                 
                 <!-- Dual Track Controls -->
                 <div class="dual-track-controls-section">
-                    <div class="dual-controls-header">🎚️ Dual Track Controls</div>
+                    <div class="dual-controls-header">Both decks</div>
                     <div class="dual-controls-buttons">
                         <button id="playBothBtn" class="control-btn dual-control-btn" disabled>
                             <span class="dual-icon">▶️▶️</span> Play Both Tracks
@@ -399,7 +413,7 @@
                         </button>
                     </div>
                     <div class="sync-controls-section">
-                        <div class="sync-header">🔗 BPM Sync</div>
+                        <div class="sync-header">BPM sync</div>
                         <div class="sync-buttons">
                             <button id="syncTrack1to2Btn" class="control-btn dual-control-btn sync-btn" disabled>
                                 <span class="dual-icon">1→2</span> Sync Track 1 → Track 2
@@ -422,7 +436,7 @@
                 
                 <!-- Crossfader Section -->
                 <div class="crossfader-section">
-                    <div class="crossfader-header">⚡ Crossfader</div>
+                    <div class="crossfader-header">Crossfader</div>
                     <div class="crossfader-mode-select">
                         <label>Mode:</label>
                         <select id="crossfaderMode" class="crossfader-mode-dropdown">
@@ -498,8 +512,8 @@
                     </div>
                 </div>
 
-                <div class="microphone-section">
-                    <div class="mic-header">🎤 Microphone Input</div>
+                <div class="microphone-section" id="microphone">
+                    <div class="mic-header">Microphone input</div>
                     <div class="mic-controls">
                         <button id="enableMicBtn" class="control-btn">
                             <span class="mic-icon">🎤</span> Enable Microphone
@@ -654,8 +668,8 @@
                 </div>
                 
                 <!-- Right Column: Track 2 -->
-                <div class="track-upload">
-                    <label>Track 2</label>
+                <div class="track-upload" id="deck2">
+                    <label>Deck 2</label>
                     
                     <!-- Vinyl Animation -->
                     <div class="vinyl-animation" id="vinylAnimation2" style="display: none;">
@@ -943,8 +957,8 @@
             </div>
             
             <!-- Keyboard Sampler Section -->
-            <div class="keyboard-sampler-section">
-                <div class="sampler-header">🎹 Keyboard Sampler</div>
+            <div class="keyboard-sampler-section" id="sampler">
+                <div class="sampler-header">Keyboard sampler</div>
                 <div class="sampler-controls">
                     <div class="sampler-source-select">
                         <label>Sample Source:</label>
@@ -1140,7 +1154,7 @@
             </div>
 
             <!-- Pattern Deck — F-021 -->
-            <div class="pattern-deck-section">
+            <div class="pattern-deck-section" id="patterns">
                 <div class="pattern-deck-header">
                     <span>⌨️ Strudel Pattern Deck <span class="pattern-deck-badge">LIVE CODE</span></span>
                     <span class="pattern-deck-help-text">Live-code synced patterns · Ctrl+↵ play · Ctrl+. stop</span>
@@ -1259,9 +1273,9 @@
             </div>
 
         <!-- Master Channel Effects -->
-        <div class="master-effects-section">
+        <div class="master-effects-section" id="master">
             <div class="master-effects-header">
-                <span class="master-title">🎚️ Master Output</span>
+                <span class="master-title">Master output</span>
             </div>
             <div class="master-effects-content">
                 <!-- Master Routing Controls -->
@@ -1382,8 +1396,8 @@
                 </div>
                 
                 <!-- Recording Section -->
-                <div class="recording-section">
-                    <div class="recording-header">⏺️ Master Recording</div>
+                <div class="recording-section" id="recording">
+                    <div class="recording-header">Master recording</div>
                     <div class="recording-controls">
                         <button id="recordLiveWavBtn" type="button" class="control-btn" hidden disabled>⏺ Record live WAV to disk</button>
                         <button id="recordBtn" class="control-btn" disabled>
