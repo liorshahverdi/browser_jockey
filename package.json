@@ -6,7 +6,8 @@
     "build": "python3 scripts/build_static.py",
     "diagram:signal-flow": "python3 scripts/generate_signal_flow_diagram.py",
     "test": "python3 -m unittest discover -s tests -p 'test_*.py' && node --test tests/js/*.test.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:live": "BJ_LIVE_STRESS=1 playwright test live-stress.spec.js --workers=1 --retries=0 --output=test-results/live-stress"
   },
   "devDependencies": {
     "@playwright/test": "1.61.1"
