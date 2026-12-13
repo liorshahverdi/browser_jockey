@@ -42,7 +42,7 @@ async function setup(page, real = false) {
         };
     }, real);
     page.on('dialog', dialog => dialog.accept());
-    await page.goto('/browser_jockey/');
+    await page.goto('/browser_jockey/?stems=1');
     await page.locator('#audioFile1').setInputFiles(tone());
     await expect(page.locator('#playBtn1')).toBeEnabled();
 }

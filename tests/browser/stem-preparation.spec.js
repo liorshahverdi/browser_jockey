@@ -40,7 +40,7 @@ async function setup(page) {
         };
     });
     page.on('dialog', dialog => dialog.accept());
-    await page.goto('/browser_jockey/');
+    await page.goto('/browser_jockey/?stems=1');
     await page.locator('#audioFile1').setInputFiles(tone());
     await page.locator('[data-tab="sequencer"]').click();
     await expect(page.locator('.clip-item .prepare-stems-button').first()).toBeVisible();
@@ -240,7 +240,7 @@ test('real model prepares a loaded source directly in the main app', async ({ pa
     page.on('dialog', dialog => dialog.accept());
     const nonGet = [];
     page.on('request', request => { if (request.method() !== 'GET') nonGet.push(request.url()); });
-    await page.goto('/browser_jockey/');
+    await page.goto('/browser_jockey/?stems=1');
     await page.locator('#audioFile1').setInputFiles(tone());
     await page.locator('[data-tab="sequencer"]').click();
     const started = Date.now();

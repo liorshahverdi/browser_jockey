@@ -10,7 +10,18 @@ A dual-track DJ mixing web application with advanced multi-track sequencer, inde
 
 **Current release:** v3.33.0. Active work is focused on stabilization: deterministic audio-resource lifecycle ownership, CI-gated GitHub Pages deployment, and reduction of `app.js` complexity.
 
-## Experimental stem workflow (unreleased)
+## Track library (unreleased)
+
+Drop a group of local audio or video files onto **Track library** above the decks, even while collapsed, or expand it and use **Add tracks**. Search by filename and choose **Deck 1**, **Deck 2** or **Sampler**. For the sampler, click **Enable Sampler** to start playing notes. To sample a loop, set A–B on a deck and select its loop in the sampler.
+
+- There is no fixed track limit beyond available browser and device resources. The list displays 50 results per page; search covers the whole collection.
+- Adding files does not interrupt playback or decode the entire collection. Duplicate names with the same size and last-modified time are skipped. Format support depends on your browser.
+- Deck pickers and deck drops still load a single track directly. Replacing a deck resets its loop, replaces its unplaced sequencer source and keeps any audio already placed on the timeline.
+- Removing a row or clearing the list does not unload audio. The list lasts only until reload or closing the tab. Save sequencer projects separately; the library is not part of a project.
+
+## Experimental stem workflow (paused)
+
+Stem preparation and camera stem controls are hidden by default. Existing saved stem groups retain their playback mode. For experimental testing only, append `?stems=1` to the main app URL.
 
 The `spike/browser-local-stem-separation` branch supports **direct sequencer integration** and **experimental shared-clock deck stem playback**:
 

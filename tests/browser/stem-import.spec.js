@@ -15,7 +15,7 @@ test('real full-song WAV downloads import at their complete duration', async ({ 
     expect(header.readUInt32LE(24)).toBe(44100);
     frames = header.readUInt32LE(40) / 8;
   } finally { await file.close(); }
-  await page.goto('/browser_jockey/');
+  await page.goto('/browser_jockey/?stems=1');
   await page.locator('[data-tab="sequencer"]').click();
   await page.locator('#sequencerStemUpload').setInputFiles(files);
   await expect(page.locator('#sequencerStemStatus')).toContainText('Four aligned stem lanes added', { timeout: 120_000 });
@@ -40,7 +40,7 @@ function stems(mismatch = false) {
 }
 
 test('four downloaded stems import atomically as aligned unity-gain lanes and serialize placements',async({page})=>{
-  await page.goto('/browser_jockey/');
+  await page.goto('/browser_jockey/?stems=1');
   await page.locator('[data-tab="sequencer"]').click();
   const tracks=page.locator('.sequencer-track');
   const before=await tracks.count();

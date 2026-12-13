@@ -15,6 +15,8 @@ export class Sequencer {
         this.ensureAudio = ensureAudio;
         this.audioContext = audioContext;
         this.clips = new Map(); // Available clips from loaded tracks
+        this.stemToolsEnabled = new URLSearchParams(location.search).get('stems') === '1';
+        this.deckSources = new Map();
         this.stemGroups = new Map();
         this.stemPreparation = new SequencerStemPreparation(this);
         this.sequencerTracks = []; // Sequencer tracks with clips
@@ -314,8 +316,11 @@ export class Sequencer {
         
         // File upload
         this.sequencerAudioUpload?.addEventListener('change', (e) => this.handleFileUpload(e));
-        attachStemImport(this);
-        this.stemPreparation.mount();
+        if (this.stemToolsEnabled) {
+            document.getElementById('stemImportControls').hidden = false;
+            attachStemImport(this);
+            this.stemPreparation.mount();
+        }
         
         // Drag and drop for clips panel
         this.setupDragAndDrop();
@@ -1283,7 +1288,7 @@ export class Sequencer {
             stemGroupId: options.stemGroupId || null,
             stemRole: options.stemRole || null
         });
-        this.stemPreparation?.decorate(track.clips.at(-1));
+        if (this.stemToolsEnabled) this.stemPreparation?.decorate(track.clips.at(-1));
         this.autoZoomToFitLongestTrack();
     }
     
@@ -1698,6 +1703,21 @@ export class Sequencer {
         return snappedPosition;
     }
     
+    setDeckSource(number, file, buffer, bpm) {
+        // Keep placed audio pinned. Browsing through a crate must not accumulate
+        // one decoded source (and one project save entry) for every audition.
+        const previous = this.deckSources.get(number);
+        const placed = previous && this.sequencerTracks.some(track =>
+            track.clips.some(placement => placement.sourceClip === previous));
+        const preparing = this.stemPreparation.busy && this.stemPreparation.sourceClip === previous;
+        if (previous && !placed && !preparing) this.clips.delete(previous.id);
+        const id = `track${number}-${crypto.randomUUID()}`;
+        this.addClip(id, `Track ${number}: ${file.name}`, buffer, buffer.duration, 0, null, { detectTempo: false });
+        const clip = this.clips.get(id);
+        clip.detectedBPM = bpm || 0;
+        this.deckSources.set(number, clip);
+    }
+
     addClip(id, name, audioBuffer, duration, startTime = 0, endTime = null, options = {}) {
         // Aligned stem imports must not independently infer/stretch their tempos.
         const detectedBPM = options.detectTempo === false ? 0 : detectBPM(audioBuffer);
@@ -1808,7 +1828,7 @@ export class Sequencer {
                     clipElement.classList.remove('dragging');
                 });
                 
-                if (this.stemPreparation && !clip.stemAsset) clipElement.appendChild(this.stemPreparation.button(clip));
+                if (this.stemToolsEnabled && !clip.stemAsset) clipElement.appendChild(this.stemPreparation.button(clip));
                 this.clipsList.appendChild(clipElement);
             });
         }
@@ -3976,6 +3996,7 @@ export class Sequencer {
             for (const track of this.sequencerTracks) {
                 try { track.gainNode?.disconnect(); } catch (_) { /* already detached */ }
             }
+            this.deckSources.clear();
             this.clips = clips;
             this.selectedClip = null;
             this.sequencerTracks = [];

@@ -58,6 +58,10 @@ export class AudioBufferManager {
         const arrayBuffer = await file.arrayBuffer();
         const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
         
+        return this.setAudioBuffer(audioBuffer, trackId);
+    }
+
+    setAudioBuffer(audioBuffer, trackId) {
         // Store original buffer with empty loop cache
         this.buffers.set(trackId, {
             original: audioBuffer,

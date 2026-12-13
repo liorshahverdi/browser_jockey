@@ -11,6 +11,16 @@ Features that were already implemented in the codebase have been removed from th
 
 ---
 
+## Current priority — library-first workstation (unreleased)
+
+Focus on comfortable mixing, sampling and looping from a large local collection. The session library supports bulk drops and picking, search, deck assignment and keyboard sampler selection. Validate repeated track changes with real full-length music, especially switching one deck while looping and recording the other. The stem and camera-stem workstreams below are paused and hidden by default; their next steps are historical, not the active plan.
+
+## Camera stem overlay milestone (paused)
+
+Implemented first slice: **Camera Theremin → Stem control**, one centered configurable XY region, Deck 1/2 selection, multi-stem axis assignments, attenuation ranges/inversion/smoothing, Arm/Freeze/Reset and safe loss/teardown behavior. Tracking is reused without creating a theremin audio route; separate attenuation nodes preserve manual mixing. Configuration is session-only.
+
+Tests cover deterministic tracking/inference doubles and native gain rendering, not physical-camera accuracy. Next: hands-on camera/listening validation and UX tuning before considering presets, hand landmarks, multiple regions or per-stem effects. See [camera stem control](docs/guides/CAMERA_STEM_CONTROL.md).
+
 ## Experimental stem workstream (unreleased)
 
 **Status: direct sequencer integration and experimental shared-clock deck controls implemented; full deck parity pending**, on `spike/browser-local-stem-separation`. This is not a released/live-site capability claim and is tracked separately from the historical feature-ID summary below.

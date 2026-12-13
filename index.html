@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="app/static/css/style.css?v=5">
     <link rel="stylesheet" href="app/static/css/stem-preparation.css">
+    <link rel="stylesheet" href="app/static/css/track-library.css">
     <style>
     /* Mobile overrides — inlined to bypass CSS file caching */
     body { overflow-x: hidden; }
@@ -71,6 +72,23 @@
                 <button class="tab-btn active" data-tab="mixer">🎛️ DJ Mixer</button>
                 <button class="tab-btn" data-tab="sequencer">🎼 Sequencer</button>
             </div>
+
+            <details id="trackLibrary">
+                <summary id="libraryToggle">Track library <span id="libraryCount">0</span> <span class="library-hint">Drop files here · This session only</span></summary>
+                <div class="library-tools">
+                    <button type="button" id="libraryAdd">+ Add tracks</button>
+                    <input id="libraryFiles" type="file" multiple hidden>
+                    <input id="librarySearch" type="search" placeholder="Search tracks…" aria-label="Search tracks">
+                    <button type="button" id="libraryClear" disabled>Clear list</button>
+                </div>
+                <div id="libraryStatus" role="status">Drop audio or video files anywhere here. Files stay on this device.</div>
+                <div id="libraryList" role="list" aria-label="Session tracks"></div>
+                <div id="libraryPages" hidden>
+                    <span id="libraryRange" aria-live="polite"></span>
+                    <button id="libraryPrevious" type="button">Previous</button>
+                    <button id="libraryNext" type="button">Next</button>
+                </div>
+            </details>
 
             <!-- DJ Mixer Tab -->
             <div id="mixer-tab" class="tab-content active">
@@ -1534,10 +1552,12 @@
                                     📁 Choose Audio File
                                 </label>
                                 <input type="file" id="sequencerAudioUpload" accept="audio/*" multiple style="display: none;">
+                                <div id="stemImportControls" hidden>
                                 <p><a href="./stem-separation.html" target="_blank" rel="noopener">Standalone stem preparation / WAV export ↗</a></p>
                                 <label for="sequencerStemUpload" class="sequencer-upload-btn">Import four aligned stems</label>
                                 <input type="file" id="sequencerStemUpload" accept=".wav" multiple style="display: none;">
                                 <p id="sequencerStemStatus" role="status">Select drums, bass, other and vocals WAV downloads from one run, without Original. Adds four lanes at time zero; does not replace existing clips.</p>
+                                </div>
                                 <div class="sequencer-upload-help">
                                     Upload or drag & drop audio files here
                                 </div>

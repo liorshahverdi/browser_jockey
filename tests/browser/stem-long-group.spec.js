@@ -67,7 +67,7 @@ test('full-song direct group survives browser project save and reload', async ({
             }
         };
     });
-    await page.goto('/browser_jockey/');
+    await page.goto('/browser_jockey/?stems=1');
     await page.evaluate(() => {
         const input = document.createElement('input');
         input.id = 'stem-fixtures'; input.type = 'file'; input.multiple = true; input.hidden = true;

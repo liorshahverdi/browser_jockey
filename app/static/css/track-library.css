@@ -1,0 +1,40 @@
+#trackLibrary {
+    margin: 0 0 14px;
+    border: 1px solid #ffffff38;
+    border-radius: 10px;
+    background: #121528;
+    color: #f2f4ff;
+    font-size: 14px;
+    min-width: 0;
+}
+#trackLibrary.drag-over { outline: 2px dashed #63e6d4; background: #173641; }
+#libraryToggle { cursor: pointer; padding: 11px 14px; font-weight: 600; }
+#libraryCount { background: #353961; padding: 2px 8px; border-radius: 12px; }
+.library-hint, #libraryStatus { color: #c3c8e2; font-size: 13px; font-weight: 400; }
+.library-hint { margin-left: 10px; }
+#libraryStatus { padding: 6px 14px 10px; overflow-wrap: anywhere; }
+.library-tools, .library-row { display: flex; align-items: center; gap: 6px; padding: 5px 12px; }
+.library-tools { flex-wrap: wrap; }
+#libraryPages:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; }
+#libraryRange { margin-right: auto; color: #c3c8e2; }
+#librarySearch { min-width: 100px; flex: 1; }
+#trackLibrary button, #librarySearch {
+    font: inherit; width: auto; margin: 0; padding: 7px 10px; color: inherit;
+    background: #282d4b; border: 1px solid #ffffff30; border-radius: 6px;
+}
+#librarySearch::placeholder { color: #b1b9da; }
+#trackLibrary button { cursor: pointer; white-space: nowrap; }
+#trackLibrary button:disabled { opacity: .55; cursor: default; }
+#trackLibrary button:hover:not(:disabled), #trackLibrary #libraryAdd { background: #484181; }
+#trackLibrary :focus-visible { outline: 2px solid #63e6d4; }
+#libraryList { max-height: min(32vh, 320px); overflow-y: auto; overscroll-behavior: contain; }
+.library-row { border-top: 1px solid #ffffff1c; }
+.library-row:hover, .library-row:focus-within { background: #ffffff09; }
+.library-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#trackLibrary button[data-current] { color: #83ffdf; border-color: #52c7ac; }
+@media (max-width: 600px) {
+    .library-name { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .library-row { flex-wrap: wrap; }
+    .library-hint { display: block; margin: 6px 0 0; }
+    #trackLibrary button { padding: 7px; }
+}
