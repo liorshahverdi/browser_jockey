@@ -1,5 +1,18 @@
 import { test, expect } from '@playwright/test';
 
+test('both decks render distinct transport symbols with accessible names', async ({page}) => {
+    await page.goto('/browser_jockey/');
+    for (const deck of [1, 2]) {
+        const buttons = page.locator(`#deck${deck} .track-controls button:not(.slip-btn)`);
+        const icons = buttons.locator('svg[aria-hidden="true"] use');
+        await expect(icons).toHaveCount(6);
+        await expect.poll(() => icons.evaluateAll(nodes => nodes.filter(node => node.getBBox().width > 0).length)).toBe(6);
+        const symbols = await icons.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+        expect(new Set(symbols).size).toBe(6);
+        for (const button of await buttons.all()) await expect(button).toHaveAccessibleName(/Track [12]/);
+    }
+});
+
 test('mixer shortcuts reach each section and keep instructions optional', async ({page}) => {
     await page.goto('/browser_jockey/');
     const shortcuts = page.getByRole('navigation', {name: 'Mixer sections'});

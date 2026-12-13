@@ -126,11 +126,11 @@
                     <div class="track-main-content">
                         <div class="upload-section">
                             <label for="audioFile1" class="upload-btn">
-                                <span>📁 Choose Audio</span>
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Choose Audio
                                 <input type="file" id="audioFile1" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.wma,.aiff,.aif,.opus,.webm,.oga,.mp4,.avi,.mov" hidden>
                             </label>
                             <button id="captureTabAudio1" class="upload-btn" title="Capture audio from another browser tab">
-                                <span>🎵 Capture Tab Audio</span>
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#tab"/></svg> Capture Tab Audio
                             </button>
                             <span id="fileName1" class="file-name">No file selected</span>
                             <div class="waveform-color-picker">
@@ -158,9 +158,9 @@
                             <div id="slipPlayhead1" class="slip-playhead"></div>
                         </div>
                         <div class="waveform-zoom-controls">
-                            <button id="zoomInBtn1" class="zoom-btn" title="Zoom in">🔍+</button>
-                            <button id="zoomOutBtn1" class="zoom-btn" title="Zoom out">🔍−</button>
-                            <button id="zoomResetBtn1" class="zoom-btn" title="Reset zoom">⟲</button>
+                            <button id="zoomInBtn1" class="zoom-btn" title="Zoom in"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#zoom-in"/></svg></button>
+                            <button id="zoomOutBtn1" class="zoom-btn" title="Zoom out"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#zoom-out"/></svg></button>
+                            <button id="zoomResetBtn1" class="zoom-btn" title="Reset zoom"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#reset"/></svg></button>
                             <span class="zoom-info">Zoom: <span id="zoomLevel1">1.0x</span></span>
                             <span id="hoverTime1" class="hover-time" style="display: none;">Hover: <span>--</span></span>
                         </div>
@@ -174,12 +174,12 @@
                             <div class="vu-clip-indicator" id="vuClip1" title="Clip — click to reset"></div>
                         </div>
                         <div class="track-controls">
-                            <button id="playBtn1" class="control-btn-small" disabled aria-label="Play Track 1">▶️</button>
-                            <button id="pauseBtn1" class="control-btn-small" disabled aria-label="Pause Track 1">⏸️</button>
-                            <button id="stopBtn1" class="control-btn-small" disabled aria-label="Stop Track 1">⏹️</button>
-                            <button id="loopBtn1" class="control-btn-small loop-btn" disabled title="Enable loop (click waveform twice to set A-B points)" aria-label="Enable A-B loop for Track 1" aria-pressed="false">🔁</button>
-                            <button id="reverseLoopBtn1" class="control-btn-small reverse-loop-btn" disabled title="Enable reverse loop" aria-label="Enable reverse loop for Track 1" aria-pressed="false">🔁⏪</button>
-                            <button id="clearLoopBtn1" class="control-btn-small" disabled title="Clear loop points" aria-label="Clear loop points for Track 1">❌</button>
+                            <button id="playBtn1" class="control-btn-small" disabled aria-label="Play Track 1"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#play"/></svg></button>
+                            <button id="pauseBtn1" class="control-btn-small" disabled aria-label="Pause Track 1"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#pause"/></svg></button>
+                            <button id="stopBtn1" class="control-btn-small" disabled aria-label="Stop Track 1"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg></button>
+                            <button id="loopBtn1" class="control-btn-small loop-btn" disabled title="Enable loop (click waveform twice to set A-B points)" aria-label="Enable A-B loop for Track 1" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#loop"/></svg></button>
+                            <button id="reverseLoopBtn1" class="control-btn-small reverse-loop-btn" disabled title="Enable reverse loop" aria-label="Enable reverse loop for Track 1" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#reverse"/></svg></button>
+                            <button id="clearLoopBtn1" class="control-btn-small" disabled title="Clear loop points" aria-label="Clear loop points for Track 1"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#clear-loop"/></svg></button>
                             <button id="slipBtn1" class="control-btn-small slip-btn" disabled title="Slip mode — hold to freeze loop position; release to snap back" aria-label="Slip mode Track 1">SLIP</button>
                         </div>
                         <div class="hot-cues-section" id="hotCuesSection1">
@@ -406,10 +406,10 @@
                     <div class="dual-controls-header">Both decks</div>
                     <div class="dual-controls-buttons">
                         <button id="playBothBtn" class="control-btn dual-control-btn" disabled>
-                            <span class="dual-icon">▶️▶️</span> Play Both Tracks
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#play"/></svg> Play Both Tracks
                         </button>
                         <button id="playBothRecordBtn" class="control-btn dual-control-btn" disabled>
-                            <span class="dual-icon">▶️⏺️</span> Play Both & Record Short Clip
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#record"/></svg> Play Both & Record Short Clip
                         </button>
                     </div>
                     <div class="sync-controls-section">
@@ -424,7 +424,7 @@
                                 <span class="sync-indicator" id="syncIndicator2to1"></span>
                             </button>
                             <button id="autoSyncToggle" class="control-btn dual-control-btn auto-sync-toggle" disabled>
-                                <span class="dual-icon">⚡</span> Auto-Sync
+                                Auto-Sync
                                 <span class="sync-indicator" id="autoSyncIndicator"></span>
                             </button>
                         </div>
@@ -516,13 +516,13 @@
                     <div class="mic-header">Microphone input</div>
                     <div class="mic-controls">
                         <button id="enableMicBtn" class="control-btn">
-                            <span class="mic-icon">🎤</span> Enable Microphone
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#mic"/></svg> Enable Microphone
                         </button>
                         <button id="captureTabAudioMic" class="control-btn">
-                            <span class="mic-icon">🎵</span> Capture Tab Audio as Mic
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#tab"/></svg> Capture Tab Audio as Mic
                         </button>
                         <button id="disableMicBtn" class="control-btn" disabled style="display: none;">
-                            <span class="mic-icon">🔇</span> Disable Microphone
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Disable Microphone
                         </button>
                         <div class="mic-volume-control" style="display: none;" id="micVolumeControl">
                             <label>Mic Volume: <span id="micVolumeValue">100%</span></label>
@@ -541,10 +541,10 @@
                         <div class="mic-recording-header">🎙️ Microphone Recording</div>
                         <div class="mic-recording-controls">
                             <button id="micRecordBtn" class="control-btn">
-                                <span>⏺️</span> Record Mic
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#record"/></svg> Record Mic
                             </button>
                             <button id="micStopBtn" class="control-btn" disabled style="display: none;">
-                                <span>⏹️</span> Stop Recording
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Stop Recording
                             </button>
                             <span id="micRecordingTime" class="recording-time" style="display: none;">0:00</span>
                         </div>
@@ -556,12 +556,12 @@
                             <div class="mic-recording-actions">
                                 <div class="mic-recording-load">
                                     <label>Load to Track:</label>
-                                    <button id="micLoadToTrack1Btn" class="load-track-btn">🎵 Track 1</button>
-                                    <button id="micLoadToTrack2Btn" class="load-track-btn">🎵 Track 2</button>
+                                    <button id="micLoadToTrack1Btn" class="load-track-btn">Track 1</button>
+                                    <button id="micLoadToTrack2Btn" class="load-track-btn">Track 2</button>
                                 </div>
                                 <div class="mic-recording-export">
-                                    <button id="micExportWavBtn" class="export-btn">💾 Export as WAV</button>
-                                    <button id="micExportMp3Btn" class="export-btn">💾 Export as MP3</button>
+                                    <button id="micExportWavBtn" class="export-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#download"/></svg> Export as WAV</button>
+                                    <button id="micExportMp3Btn" class="export-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#download"/></svg> Export as MP3</button>
                                 </div>
                             </div>
                         </div>
@@ -684,11 +684,11 @@
                     <div class="track-main-content">
                         <div class="upload-section">
                             <label for="audioFile2" class="upload-btn">
-                                <span>📁 Choose Audio</span>
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Choose Audio
                                 <input type="file" id="audioFile2" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.wma,.aiff,.aif,.opus,.webm,.oga,.mp4,.avi,.mov" hidden>
                             </label>
                             <button id="captureTabAudio2" class="upload-btn" title="Capture audio from another browser tab">
-                                <span>🎵 Capture Tab Audio</span>
+                                <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#tab"/></svg> Capture Tab Audio
                             </button>
                             <span id="fileName2" class="file-name">No file selected</span>
                             <div class="waveform-color-picker">
@@ -716,9 +716,9 @@
                             <div id="slipPlayhead2" class="slip-playhead"></div>
                         </div>
                         <div class="waveform-zoom-controls">
-                            <button id="zoomInBtn2" class="zoom-btn" title="Zoom in">🔍+</button>
-                            <button id="zoomOutBtn2" class="zoom-btn" title="Zoom out">🔍−</button>
-                            <button id="zoomResetBtn2" class="zoom-btn" title="Reset zoom">⟲</button>
+                            <button id="zoomInBtn2" class="zoom-btn" title="Zoom in"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#zoom-in"/></svg></button>
+                            <button id="zoomOutBtn2" class="zoom-btn" title="Zoom out"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#zoom-out"/></svg></button>
+                            <button id="zoomResetBtn2" class="zoom-btn" title="Reset zoom"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#reset"/></svg></button>
                             <span class="zoom-info">Zoom: <span id="zoomLevel2">1.0x</span></span>
             <span id="hoverTime2" class="hover-time" style="display: none;">Hover: <span>--</span></span>
                         </div>
@@ -732,12 +732,12 @@
                             <div class="vu-clip-indicator" id="vuClip2" title="Clip — click to reset"></div>
                         </div>
                         <div class="track-controls">
-                            <button id="playBtn2" class="control-btn-small" disabled aria-label="Play Track 2">▶️</button>
-                            <button id="pauseBtn2" class="control-btn-small" disabled aria-label="Pause Track 2">⏸️</button>
-                            <button id="stopBtn2" class="control-btn-small" disabled aria-label="Stop Track 2">⏹️</button>
-                            <button id="loopBtn2" class="control-btn-small loop-btn" disabled title="Enable loop (click waveform twice to set A-B points)" aria-label="Enable A-B loop for Track 2" aria-pressed="false">🔁</button>
-                            <button id="reverseLoopBtn2" class="control-btn-small reverse-loop-btn" disabled title="Enable reverse loop" aria-label="Enable reverse loop for Track 2" aria-pressed="false">🔁⏪</button>
-                            <button id="clearLoopBtn2" class="control-btn-small" disabled title="Clear loop points" aria-label="Clear loop points for Track 2">❌</button>
+                            <button id="playBtn2" class="control-btn-small" disabled aria-label="Play Track 2"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#play"/></svg></button>
+                            <button id="pauseBtn2" class="control-btn-small" disabled aria-label="Pause Track 2"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#pause"/></svg></button>
+                            <button id="stopBtn2" class="control-btn-small" disabled aria-label="Stop Track 2"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg></button>
+                            <button id="loopBtn2" class="control-btn-small loop-btn" disabled title="Enable loop (click waveform twice to set A-B points)" aria-label="Enable A-B loop for Track 2" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#loop"/></svg></button>
+                            <button id="reverseLoopBtn2" class="control-btn-small reverse-loop-btn" disabled title="Enable reverse loop" aria-label="Enable reverse loop for Track 2" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#reverse"/></svg></button>
+                            <button id="clearLoopBtn2" class="control-btn-small" disabled title="Clear loop points" aria-label="Clear loop points for Track 2"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#clear-loop"/></svg></button>
                             <button id="slipBtn2" class="control-btn-small slip-btn" disabled title="Slip mode — hold to freeze loop position; release to snap back" aria-label="Slip mode Track 2">SLIP</button>
                         </div>
                         <div class="hot-cues-section" id="hotCuesSection2">
@@ -1028,10 +1028,10 @@
                     </div>
                     <div class="sampler-info">
                         <button id="enableSamplerBtn" class="control-btn sampler-btn" disabled>
-                            <span class="sampler-icon">🎹</span> Enable Sampler
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#keys"/></svg> Enable Sampler
                         </button>
                         <button id="disableSamplerBtn" class="control-btn sampler-btn" style="display: none;">
-                            <span class="sampler-icon">⏹️</span> Disable Sampler
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Disable Sampler
                         </button>
                         <span class="sampler-help-text">Select a source and press keys: A-S-D-F-G-H-J-K (lower octave) or Q-W-E-R-T-Y-U-I (upper octave)</span>
                     </div>
@@ -1071,10 +1071,10 @@
                     </div>
                     <div class="theremin-buttons">
                         <button id="enableThereminBtn" class="control-btn theremin-btn">
-                            <span class="theremin-icon">🎥</span> Enable Theremin
+                            Enable Theremin
                         </button>
                         <button id="disableThereminBtn" class="control-btn theremin-btn" style="display: none;">
-                            <span class="theremin-icon">⏹️</span> Disable Theremin
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Disable Theremin
                         </button>
                     </div>
                     <div class="theremin-video-container" id="thereminVideoContainer" style="display: none;">
@@ -1399,12 +1399,12 @@
                 <div class="recording-section" id="recording">
                     <div class="recording-header">Master recording</div>
                     <div class="recording-controls">
-                        <button id="recordLiveWavBtn" type="button" class="control-btn" hidden disabled>⏺ Record live WAV to disk</button>
+                        <button id="recordLiveWavBtn" type="button" class="control-btn" hidden disabled><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#record"/></svg> Record live WAV to disk</button>
                         <button id="recordBtn" class="control-btn" disabled>
-                            <span class="record-icon">⏺️</span> Start Recording
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#record"/></svg> <span id="recordLabel">Start Recording</span>
                         </button>
                         <button id="stopRecordBtn" class="control-btn" disabled style="display: none;">
-                            <span class="record-icon">⏹️</span> Stop Recording
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#stop"/></svg> Stop Recording
                         </button>
                         <span id="recordingTime" class="recording-time" style="display: none;">0:00</span>
                     </div>
@@ -1419,17 +1419,17 @@
                             </select>
                         </div>
                         <button id="downloadBtn" class="control-btn">
-                            <span class="record-icon">💾</span> Download Recording
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#download"/></svg> Download Recording
                         </button>
                         <button id="loadToTrack1Btn" class="control-btn">
-                            <span class="record-icon">📥</span> Load to Track 1
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Load to Track 1
                         </button>
                         <button id="loadToTrack2Btn" class="control-btn">
-                            <span class="record-icon">📥</span> Load to Track 2
+                            <svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#folder"/></svg> Load to Track 2
                         </button>
                         <div class="transcription-separator"></div>
                         <button id="transcribeBtn" class="control-btn transcribe-btn">
-                            <span class="record-icon">✏️</span> Transcribe
+                            Transcribe
                         </button>
                     </div>
                     <div class="transcription-panel" id="transcriptionPanel" style="display: none;">
@@ -1463,8 +1463,8 @@
                         <textarea id="transcriptionOutput" class="transcription-output" readonly
                             placeholder="Transcription will appear here…" rows="5"></textarea>
                         <div class="transcription-action-row" id="transcriptionActionRow" style="display: none;">
-                            <button id="transcriptionCopyBtn" class="control-btn transcription-action-btn">📋 Copy</button>
-                            <button id="transcriptionExportBtn" class="control-btn transcription-action-btn">💾 Export .txt</button>
+                            <button id="transcriptionCopyBtn" class="control-btn transcription-action-btn">Copy</button>
+                            <button id="transcriptionExportBtn" class="control-btn transcription-action-btn"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#download"/></svg> Export .txt</button>
                         </div>
                     </div>
                     <div class="recording-waveform-container" style="display: none;">

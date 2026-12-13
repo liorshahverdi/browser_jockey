@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- 24-unit grid. Stroke and color come from the hosting control. -->
+  <symbol id="play" viewBox="0 0 24 24">
+    <path fill="currentColor" stroke="none" d="M5 4.4Q5 2.1 7 3.3L20 10.8Q22 12 20 13.2L7 20.7Q5 21.9 5 19.6Z"/>
+  </symbol>
+  <symbol id="pause" viewBox="0 0 24 24">
+    <path stroke-width="5" d="M7 5.5V18.5M17 5.5V18.5"/>
+  </symbol>
+  <symbol id="stop" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="record" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="loop" viewBox="0 0 24 24">
+    <path d="M3 12V9Q3 6 6 6H18M15 2l4 4-4 4M21 12v3q0 3-3 3H6m3-4-4 4 4 4"/>
+  </symbol>
+  <symbol id="reverse" viewBox="0 0 24 24">
+    <path d="M4 6h11a7 7 0 0 1 0 14H6M8 2 4 6l4 4"/>
+    <path fill="currentColor" stroke="none" d="M15 9v8l-6-4z"/>
+  </symbol>
+  <symbol id="clear-loop" viewBox="0 0 24 24">
+    <path d="M3 12V9q0-3 3-3h9m6 6v3q0 3-3 3H9M4 3l16 18"/>
+  </symbol>
+  <symbol id="zoom-in" viewBox="0 0 24 24">
+    <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>
+  </symbol>
+  <symbol id="zoom-out" viewBox="0 0 24 24">
+    <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/>
+  </symbol>
+  <symbol id="reset" viewBox="0 0 24 24">
+    <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>
+  </symbol>
+  <symbol id="folder" viewBox="0 0 24 24">
+    <path d="M2 18V6q0-2 2-2h5l3 3h7q2 0 2 2v2M2 19l3-8h17l-3 8z"/>
+  </symbol>
+  <symbol id="tab" viewBox="0 0 24 24">
+    <rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 8h20M6 14v1m4-4v7m4-6v5m4-3v1"/>
+  </symbol>
+  <symbol id="mic" viewBox="0 0 24 24">
+    <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/>
+  </symbol>
+  <symbol id="keys" viewBox="0 0 24 24">
+    <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M9 5v14m6-14v14"/><path stroke-width="4" d="M9 6v6m6-6v6"/>
+  </symbol>
+  <symbol id="download" viewBox="0 0 24 24">
+    <path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/>
+  </symbol>
+  <symbol id="upload" viewBox="0 0 24 24">
+    <path d="M12 15V3M7 8l5-5 5 5M3 16v4h18v-4"/>
+  </symbol>
+  <symbol id="trash" viewBox="0 0 24 24">
+    <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/>
+  </symbol>
+  <symbol id="sliders" viewBox="0 0 24 24">
+    <path d="M5 3v18m7-18v18m7-18v18"/><path stroke-width="3" d="M3 9h4m3 6h4m3-8h4"/>
+  </symbol>
+  <symbol id="fullscreen" viewBox="0 0 24 24">
+    <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+  </symbol>
+</svg>

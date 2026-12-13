@@ -695,7 +695,7 @@ const liveSet = new LiveWav((message, problem = false) => {
 }, performanceMonitor);
 if (diskSupported) {
     liveButton.hidden = false;
-    recordBtn.textContent = 'Record short clip';
+    document.getElementById('recordLabel').textContent = 'Record short clip';
     liveStatus.textContent = 'Long set? Choose live WAV. Allow ~0.7 GB/hour at 48 kHz. Stop to finalize before closing.';
     liveButton.onclick = () => {
         if (limiterNode && !recordingState.isRecording) void liveSet.start(limiterNode);

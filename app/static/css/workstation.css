@@ -1,3 +1,22 @@
+/* Shared controls.svg symbols inherit the button's active and disabled states. */
+svg.icon {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+    vertical-align: -.18em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.track-controls .icon { width: 23px; height: 23px; }
+#mixer-tab .track-controls button[id^="playBtn"]:enabled { color: var(--accent); }
+.icon use[href$="#record"] { color: #ff8797; }
+#recordLiveWavBtn .icon use { color: currentColor; }
+
 /* Shared surfaces. Reserve saturated colors for deck identity and live state. */
 :root {
     --base: #0c1016;
