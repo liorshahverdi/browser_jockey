@@ -3758,19 +3758,6 @@ h1 {
     color: #ffd700;
 }
 
-/* Credits Footer */
-.credits {
-    position: fixed;
-    bottom: 10px;
-    right: 15px;
-    font-size: 0.65rem;
-    color: rgba(255, 255, 255, 0.3);
-    font-family: 'Courier New', monospace;
-    letter-spacing: 0.05em;
-    pointer-events: none;
-    z-index: 1;
-}
-
 /* Tab Navigation Styles */
 #liveSetIndicator:not([hidden]) {
     position: fixed;
@@ -5139,11 +5126,6 @@ body.sequencer-fullscreen .visualization-wrapper {
         width: 100%;
         text-align: center;
         box-sizing: border-box;
-    }
-
-    /* Credits: hide on mobile to reclaim space */
-    .credits {
-        display: none;
     }
 }
 
