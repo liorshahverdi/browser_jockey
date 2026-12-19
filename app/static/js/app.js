@@ -21,8 +21,7 @@ import {
     drawWaveform, 
     redrawWaveformWithZoom, 
     drawWaveformSimple, 
-    detectBPM, 
-    detectMusicalKey as detectMusicalKeyFromFrequency 
+    detectBPM
 } from './modules/audio-utils.js';
 import { 
     createReverb, 
@@ -292,13 +291,6 @@ const sidechainDirectionBtn = document.getElementById('sidechainDirection');
 let sidechainCompressor    = null;
 let sidechainDir           = 1; // 1 = T1→T2 (duck T2),  2 = T2→T1 (duck T1)
 
-// Shared visualizer elements
-const container = document.getElementById('visualizer-container');
-const placeholder = document.getElementById('placeholder');
-const modeCircleBtn = document.getElementById('modeCircle');
-const modeBarsBtn = document.getElementById('modeBars');
-const modeSphereBtn = document.getElementById('modeSphere');
-
 // Recording elements
 const recordBtn = document.getElementById('recordBtn');
 const stopRecordBtn = document.getElementById('stopRecordBtn');
@@ -490,8 +482,6 @@ let source1, source2;
 let source1Connected = false; // Track if source1 is connected to effects chain
 let source2Connected = false; // Track if source2 is connected to effects chain
 let merger; // To mix both tracks
-let dataArray;
-let bufferLength;
 let animationId;
 
 // Buffer-based reverse playback managers
@@ -561,20 +551,6 @@ let samplerADSRParams = {
 let gainMaster, reverbMaster, delayMaster, filterMaster, pannerMaster;
 let reverbWetMaster, delayWetMaster;
 
-// Three.js variables
-let scene, camera, renderer;
-let visualizationObjects = [];
-let currentMode = 'circle';
-let particles = [];
-let particleSystem;
-let cameraRotation = { x: 0, y: 0 };
-let bassLevel = 0;
-let trebleLevel = 0;
-
-// Oscilloscope variables
-let oscilloscopeCanvas, oscilloscopeCtx;
-let oscilloscopeAnalyser;
-let oscilloscopeAnimationId;
 let recordedAudioSource = null; // MediaElementSource for recorded audio playback
 
 // Loop state for both tracks
@@ -637,15 +613,6 @@ let activeKeys = new Set();
 const samplerVoiceRegistry = new Map(); // voiceId -> AudioBufferSourceNode (voice stealing)
 
 const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-// Raycaster for click detection
-const raycaster = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
-let selectedObject = null;
-
-// Musical key detection
-let currentKey = 'C';
-let currentKeyColor = { h: 0, s: 100, l: 50 };
 
 // === Recording State (for module) ===
 const recordingState = {
@@ -885,17 +852,6 @@ async function loadRecordingToTrack1() {
             // Non-fatal - reverse playback won't work but normal playback will
         }
 
-        if (!scene) {
-            console.log('Initializing 3D visualization');
-            initThreeJS();
-            initOscilloscope();
-            createCircleVisualization();
-        }
-        
-        if (placeholder) {
-            placeholder.classList.add('hidden');
-        }
-        
         // Don't create MediaElementSource here - it should only be created once per audio element
         // The source will be created when play is first clicked if it doesn't exist
         // This prevents the error: "Failed to execute 'connect' on 'AudioNode': Overload resolution failed"
@@ -1045,16 +1001,6 @@ async function loadRecordingToTrack2() {
         } catch (error) {
             console.error('Error initializing reverse playback:', error);
             // Non-fatal - reverse playback won't work but normal playback will
-        }
-        
-        if (!scene) {
-            console.log('Initializing 3D visualization');
-            initThreeJS();
-            createCircleVisualization();
-        }
-        
-        if (placeholder) {
-            placeholder.classList.add('hidden');
         }
         
         // Don't create MediaElementSource here - it should only be created once per audio element
@@ -2290,17 +2236,6 @@ async function captureTabAudio(trackNumber) {
         // Note: Volume, tempo, pan, filter, reverb, delay sliders are NOT disabled
         // They work perfectly with live tab capture!
         
-        // Initialize visualization if needed
-        if (!scene) {
-            initThreeJS();
-            initOscilloscope();
-            createCircleVisualization();
-        }
-        
-        if (placeholder) {
-            placeholder.classList.add('hidden');
-        }
-        
         // Start visualization
         if (!animationId) {
             animate();
@@ -3314,30 +3249,6 @@ async function loadAudioFile(file, canvas, audioElement, zoomState, keyDisplay, 
     console.log('loadAudioFile completed successfully');
 }
 
-// Detect musical key from real-time frequency data (wrapper for module function)
-function detectMusicalKey() {
-    if (!analyser || !dataArray) return;
-    
-    const detectedNote = detectMusicalKeyFromFrequency(analyser, dataArray, audioContext);
-    
-    if (detectedNote && detectedNote !== currentKey) {
-        currentKey = detectedNote;
-        currentKeyColor = noteFrequencies[detectedNote].color;
-        updateVisualizationColors();
-    }
-}
-
-// Update visualization colors based on detected key
-function updateVisualizationColors() {
-    const baseHue = currentKeyColor.h;
-    visualizationObjects.forEach((obj, i) => {
-        const hueOffset = (i / visualizationObjects.length) * 120 - 60;
-        const hue = (baseHue + hueOffset + 360) % 360;
-        obj.material.color.setHSL(hue / 360, 1, 0.5);
-        obj.material.emissive.setHSL(hue / 360, 1, 0.3);
-    });
-}
-
 // Handle effect chain changes
 function handleEffectChainChange(event) {
     const { trackNumber, effects } = event.detail;
@@ -3479,8 +3390,6 @@ async function initAudioContext() {
         analyser = audioContext.createAnalyser();
         analyser.fftSize = 512;
         analyser.smoothingTimeConstant = 0.8;
-        bufferLength = analyser.frequencyBinCount;
-        dataArray = new Uint8Array(bufferLength);
         
         // Create mixer gain node to combine both stereo tracks
         // Using a GainNode to sum multiple stereo inputs while preserving stereo
@@ -3535,9 +3444,6 @@ async function initAudioContext() {
         gainMaster.connect(recordingDestination);
         gainMaster.connect(recordingAnalyser);
         analyser.connect(audioContext.destination);
-
-        // Connect oscilloscope to merger if it exists
-        connectOscilloscopeToMerger();
 
         // F-019: Limiter + master meter
         initMasterLimiter();
@@ -3759,553 +3665,6 @@ async function initAudioContext() {
     }
 }
 
-// Keep VU meters and analysis running, but don't queue WebGL work while
-// the performer is looking at the decks instead of the visualizer.
-let visualizerVisible = true;
-const visualizerObserver = typeof IntersectionObserver === 'undefined' ? null
-    : new IntersectionObserver(([entry]) => { visualizerVisible = entry.isIntersecting; });
-visualizerObserver?.observe(container);
-
-// Initialize Three.js
-function initThreeJS() {
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0a0a);
-    scene.fog = new THREE.Fog(0x0a0a0a, 50, 200);
-    
-    camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
-    camera.position.z = 50;
-    camera.position.y = 10;
-    
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(container.offsetWidth, container.offsetHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    container.appendChild(renderer.domElement);
-    
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
-    scene.add(ambientLight);
-    
-    const pointLight1 = new THREE.PointLight(0xff00ff, 2, 100);
-    pointLight1.position.set(20, 20, 20);
-    scene.add(pointLight1);
-    
-    const pointLight2 = new THREE.PointLight(0x00ffff, 2, 100);
-    pointLight2.position.set(-20, -20, 20);
-    scene.add(pointLight2);
-    
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.5);
-    dirLight.position.set(10, 10, 10);
-    scene.add(dirLight);
-    
-    createParticleSystem();
-    
-    window.addEventListener('resize', () => {
-        camera.aspect = container.offsetWidth / container.offsetHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(container.offsetWidth, container.offsetHeight);
-    });
-    
-    let mouseX = 0, mouseY = 0;
-    container.addEventListener('mousemove', (event) => {
-        const rect = container.getBoundingClientRect();
-        mouseX = ((event.clientX - rect.left) / container.offsetWidth) * 2 - 1;
-        mouseY = -((event.clientY - rect.top) / container.offsetHeight) * 2 + 1;
-        cameraRotation.x = mouseY * 0.3;
-        cameraRotation.y = mouseX * 0.3;
-        
-        mouse.x = mouseX;
-        mouse.y = mouseY;
-        
-        raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObjects(visualizationObjects);
-        container.style.cursor = intersects.length > 0 ? 'pointer' : 'default';
-    });
-    
-    container.addEventListener('click', onVisualizerClick);
-}
-
-// Initialize Oscilloscope
-function initOscilloscope() {
-    oscilloscopeCanvas = document.getElementById('oscilloscope');
-    if (!oscilloscopeCanvas) {
-        console.error('Oscilloscope canvas not found');
-        return;
-    }
-    
-    oscilloscopeCtx = oscilloscopeCanvas.getContext('2d');
-    
-    // Set canvas size to match container
-    const container = document.getElementById('oscilloscope-container');
-    if (container) {
-        oscilloscopeCanvas.width = container.offsetWidth;
-        oscilloscopeCanvas.height = container.offsetHeight - 50; // Account for header
-    }
-    
-    // Create analyser for oscilloscope only if audioContext exists
-    if (audioContext && !oscilloscopeAnalyser) {
-        oscilloscopeAnalyser = audioContext.createAnalyser();
-        oscilloscopeAnalyser.fftSize = 2048;
-        oscilloscopeAnalyser.smoothingTimeConstant = 0.3;
-        
-        // Connect to merger if available
-        connectOscilloscopeToMerger();
-    }
-    
-    // Handle window resize
-    window.addEventListener('resize', () => {
-        const container = document.getElementById('oscilloscope-container');
-        if (container && oscilloscopeCanvas) {
-            oscilloscopeCanvas.width = container.offsetWidth;
-            oscilloscopeCanvas.height = container.offsetHeight - 50;
-        }
-    });
-    
-    // Start drawing if not already started
-    if (!oscilloscopeAnimationId) {
-        drawOscilloscope();
-    }
-
-    // Fullscreen toggle (bind once)
-    const fsBtn = document.getElementById('oscilloscopeFullscreenBtn');
-    if (fsBtn && !fsBtn._oscFsBound) {
-        fsBtn._oscFsBound = true;
-        let scrollPositionBeforeFullscreen = null;
-        const toggleOscFullscreen = () => {
-            const c = document.getElementById('oscilloscope-container');
-            if (!c) return;
-
-            const isExiting = c.classList.contains('fullscreen');
-            if (isExiting) {
-                c.classList.remove('fullscreen');
-                document.body.classList.remove('oscilloscope-fullscreen');
-                fsBtn.textContent = '⛶';
-                fsBtn.title = 'Enter fullscreen';
-                fsBtn.setAttribute('aria-label', 'Enter oscilloscope fullscreen');
-            } else {
-                scrollPositionBeforeFullscreen = { x: window.scrollX, y: window.scrollY };
-                c.classList.add('fullscreen');
-                document.body.classList.add('oscilloscope-fullscreen');
-                fsBtn.textContent = '✕';
-                fsBtn.title = 'Exit fullscreen';
-                fsBtn.setAttribute('aria-label', 'Exit oscilloscope fullscreen');
-            }
-
-            requestAnimationFrame(() => {
-                if (isExiting && scrollPositionBeforeFullscreen) {
-                    window.scrollTo(scrollPositionBeforeFullscreen.x, scrollPositionBeforeFullscreen.y);
-                    scrollPositionBeforeFullscreen = null;
-                }
-                if (oscilloscopeCanvas) {
-                    oscilloscopeCanvas.width = c.offsetWidth;
-                    oscilloscopeCanvas.height = c.offsetHeight - 50;
-                }
-            });
-        };
-        fsBtn.addEventListener('click', toggleOscFullscreen);
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                const c = document.getElementById('oscilloscope-container');
-                if (c && c.classList.contains('fullscreen')) {
-                    toggleOscFullscreen();
-                }
-            }
-        });
-    }
-}
-
-// Connect oscilloscope to the audio merger
-function connectOscilloscopeToMerger() {
-    if (audioContext && !oscilloscopeAnalyser) {
-        oscilloscopeAnalyser = audioContext.createAnalyser();
-        oscilloscopeAnalyser.fftSize = 2048;
-        oscilloscopeAnalyser.smoothingTimeConstant = 0.3;
-    }
-    
-    if (oscilloscopeAnalyser && merger) {
-        try {
-            merger.connect(oscilloscopeAnalyser);
-            console.log('Oscilloscope connected to audio merger');
-        } catch (e) {
-            console.error('Error connecting oscilloscope to merger:', e);
-        }
-    }
-}
-
-// Draw oscilloscope waveform
-function drawOscilloscope() {
-    oscilloscopeAnimationId = requestAnimationFrame(drawOscilloscope);
-    
-    if (!oscilloscopeCtx || !oscilloscopeCanvas) {
-        return;
-    }
-    
-    const width = oscilloscopeCanvas.width;
-    const height = oscilloscopeCanvas.height;
-    const centerX = width / 2;
-    const centerY = height / 2;
-    
-    // Clear canvas with slight trail effect for motion blur
-    oscilloscopeCtx.fillStyle = 'rgba(0, 0, 0, 0.1)';
-    oscilloscopeCtx.fillRect(0, 0, width, height);
-    
-    // Draw grid centered at (0,0)
-    oscilloscopeCtx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
-    oscilloscopeCtx.lineWidth = 1;
-    
-    // Horizontal grid lines
-    const gridLines = 8;
-    for (let i = 0; i <= gridLines; i++) {
-        oscilloscopeCtx.beginPath();
-        const y = (height / gridLines) * i;
-        oscilloscopeCtx.moveTo(0, y);
-        oscilloscopeCtx.lineTo(width, y);
-        oscilloscopeCtx.stroke();
-    }
-    
-    // Vertical grid lines
-    for (let i = 0; i <= gridLines; i++) {
-        oscilloscopeCtx.beginPath();
-        const x = (width / gridLines) * i;
-        oscilloscopeCtx.moveTo(x, 0);
-        oscilloscopeCtx.lineTo(x, height);
-        oscilloscopeCtx.stroke();
-    }
-    
-    // Draw center axes (0,0) with brighter lines
-    oscilloscopeCtx.strokeStyle = 'rgba(0, 255, 255, 0.4)';
-    oscilloscopeCtx.lineWidth = 2;
-    
-    // Y-axis (vertical center line)
-    oscilloscopeCtx.beginPath();
-    oscilloscopeCtx.moveTo(centerX, 0);
-    oscilloscopeCtx.lineTo(centerX, height);
-    oscilloscopeCtx.stroke();
-    
-    // X-axis (horizontal center line)
-    oscilloscopeCtx.beginPath();
-    oscilloscopeCtx.moveTo(0, centerY);
-    oscilloscopeCtx.lineTo(width, centerY);
-    oscilloscopeCtx.stroke();
-    
-    // Draw origin marker
-    oscilloscopeCtx.fillStyle = 'rgba(0, 255, 255, 0.5)';
-    oscilloscopeCtx.beginPath();
-    oscilloscopeCtx.arc(centerX, centerY, 3, 0, Math.PI * 2);
-    oscilloscopeCtx.fill();
-    
-    // Only draw waveform if analyser exists
-    if (!oscilloscopeAnalyser) {
-        // Draw a small dot at center when no audio is playing
-        oscilloscopeCtx.fillStyle = 'rgba(0, 255, 255, 0.3)';
-        oscilloscopeCtx.shadowBlur = 10;
-        oscilloscopeCtx.shadowColor = '#00ffff';
-        oscilloscopeCtx.beginPath();
-        oscilloscopeCtx.arc(centerX, centerY, 5, 0, Math.PI * 2);
-        oscilloscopeCtx.fill();
-        oscilloscopeCtx.shadowBlur = 0;
-        return;
-    }
-    
-    const bufferLength = oscilloscopeAnalyser.fftSize;
-    const dataArray = new Uint8Array(bufferLength);
-    oscilloscopeAnalyser.getByteTimeDomainData(dataArray);
-    
-    // XY Mode: Plot samples as (x, y) coordinates
-    // Use alternating samples for X and Y to create Lissajous-like patterns
-    oscilloscopeCtx.lineWidth = 2;
-    
-    // Create dynamic gradient based on position
-    const gradient = oscilloscopeCtx.createRadialGradient(centerX, centerY, 0, centerX, centerY, Math.max(width, height) / 2);
-    gradient.addColorStop(0, '#ff00ff');
-    gradient.addColorStop(0.5, '#00ffff');
-    gradient.addColorStop(1, '#ff00ff');
-    
-    oscilloscopeCtx.strokeStyle = gradient;
-    oscilloscopeCtx.shadowBlur = 8;
-    oscilloscopeCtx.shadowColor = '#00ffff';
-    
-    oscilloscopeCtx.beginPath();
-    
-    // Plot in XY mode - use phase offset for interesting patterns
-    const scale = Math.min(width, height) * 0.4; // Scale to fit canvas
-    const phaseOffset = Math.floor(bufferLength / 8); // Phase offset for more complex patterns
-    
-    for (let i = 0; i < bufferLength - phaseOffset; i += 2) {
-        // Convert from 0-255 range to -1 to 1 range, centered at 0
-        const x = ((dataArray[i] - 128) / 128.0) * scale;
-        const y = ((dataArray[i + phaseOffset] - 128) / 128.0) * scale;
-        
-        // Map to canvas coordinates with (0,0) at center
-        const canvasX = centerX + x;
-        const canvasY = centerY + y;
-        
-        if (i === 0) {
-            oscilloscopeCtx.moveTo(canvasX, canvasY);
-        } else {
-            oscilloscopeCtx.lineTo(canvasX, canvasY);
-        }
-    }
-    
-    oscilloscopeCtx.stroke();
-    
-    // Add some glow points for extra effect
-    oscilloscopeCtx.shadowBlur = 15;
-    for (let i = 0; i < bufferLength - phaseOffset; i += 32) {
-        const x = ((dataArray[i] - 128) / 128.0) * scale;
-        const y = ((dataArray[i + phaseOffset] - 128) / 128.0) * scale;
-        const canvasX = centerX + x;
-        const canvasY = centerY + y;
-        
-        // Vary color based on position
-        const hue = ((i / bufferLength) * 120 + 180) % 360;
-        oscilloscopeCtx.fillStyle = `hsla(${hue}, 100%, 50%, 0.6)`;
-        oscilloscopeCtx.beginPath();
-        oscilloscopeCtx.arc(canvasX, canvasY, 2, 0, Math.PI * 2);
-        oscilloscopeCtx.fill();
-    }
-    
-    // Reset shadow
-    oscilloscopeCtx.shadowBlur = 0;
-}
-
-// Handle clicks on visualization objects
-function onVisualizerClick(event) {
-    const rect = container.getBoundingClientRect();
-    mouse.x = ((event.clientX - rect.left) / container.offsetWidth) * 2 - 1;
-    mouse.y = -((event.clientY - rect.top) / container.offsetHeight) * 2 + 1;
-    
-    console.log('Click detected! Mouse:', mouse.x, mouse.y);
-    
-    raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects(visualizationObjects);
-    
-    console.log('Intersects:', intersects.length, 'objects');
-    
-    if (intersects.length > 0) {
-        const clickedObject = intersects[0].object;
-        
-        console.log('Clicked object:', clickedObject.userData.index);
-        
-        if (selectedObject && selectedObject !== clickedObject) {
-            selectedObject.userData.isSelected = false;
-        }
-        
-        clickedObject.userData.isSelected = !clickedObject.userData.isSelected;
-        selectedObject = clickedObject.userData.isSelected ? clickedObject : null;
-        
-        console.log('Selected:', clickedObject.userData.isSelected);
-        
-        if (clickedObject.userData.isSelected) {
-            clickedObject.userData.explosionForce = 1.5;
-            clickedObject.userData.explosionTime = Date.now();
-            clickedObject.userData.spinBoost = 0.3;
-            
-            console.log('Explosion triggered!');
-            
-            const hue = Math.random() * 360;
-            clickedObject.material.color.setHSL(hue / 360, 1, 0.5);
-            clickedObject.material.emissive.setHSL(hue / 360, 1, 0.3);
-            
-            visualizationObjects.forEach((obj) => {
-                if (obj !== clickedObject) {
-                    const distance = clickedObject.position.distanceTo(obj.position);
-                    if (distance < 15) {
-                        const delay = distance * 20;
-                        setTimeout(() => {
-                            obj.userData.rippleForce = 0.3 * (1 - distance / 15);
-                        }, delay);
-                    }
-                }
-            });
-        }
-    }
-}
-
-// Create particle system for background
-function createParticleSystem() {
-    const particleCount = 1000;
-    const particleGeometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(particleCount * 3);
-    const colors = new Float32Array(particleCount * 3);
-    
-    for (let i = 0; i < particleCount * 3; i += 3) {
-        positions[i] = (Math.random() - 0.5) * 200;
-        positions[i + 1] = (Math.random() - 0.5) * 200;
-        positions[i + 2] = (Math.random() - 0.5) * 200;
-        
-        colors[i] = Math.random();
-        colors[i + 1] = Math.random();
-        colors[i + 2] = Math.random();
-    }
-    
-    particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    particleGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    
-    const particleMaterial = new THREE.PointsMaterial({
-        size: 0.5,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.6,
-        blending: THREE.AdditiveBlending
-    });
-    
-    particleSystem = new THREE.Points(particleGeometry, particleMaterial);
-    scene.add(particleSystem);
-}
-
-// Clear visualization
-function clearVisualization() {
-    visualizationObjects.forEach(obj => scene.remove(obj));
-    visualizationObjects = [];
-}
-
-// Visualization creation functions (same as before)
-function createCircleVisualization() {
-    clearVisualization();
-    const numBars = 128;
-    const radius = 20;
-    const baseHue = currentKeyColor.h;
-    
-    for (let i = 0; i < numBars; i++) {
-        const randomHeight = 0.8 + Math.random() * 0.4;
-        const geometry = new THREE.BoxGeometry(0.5, 1 * randomHeight, 0.5);
-        const hueOffset = (i / numBars) * 120 - 60;
-        const hue = Math.round((baseHue + hueOffset + 360) % 360);
-        
-        const material = new THREE.MeshPhongMaterial({
-            color: new THREE.Color(`hsl(${hue}, 100%, 50%)`),
-            emissive: new THREE.Color(`hsl(${hue}, 100%, 30%)`),
-            shininess: 100,
-            transparent: true,
-            opacity: 0.85 + Math.random() * 0.15
-        });
-        const bar = new THREE.Mesh(geometry, material);
-        
-        const angle = (i / numBars) * Math.PI * 2;
-        bar.position.x = Math.cos(angle) * radius;
-        bar.position.z = Math.sin(angle) * radius;
-        bar.rotation.y = -angle;
-        bar.userData = { 
-            angle: angle, 
-            baseX: Math.cos(angle) * radius,
-            baseZ: Math.sin(angle) * radius,
-            targetScale: 1,
-            velocity: 0,
-            rotationSpeed: 0,
-            index: i,
-            randomPhase: Math.random() * Math.PI * 2,
-            randomSpeed: 0.8 + Math.random() * 0.4,
-            randomAmplitude: 0.7 + Math.random() * 0.6,
-            isSelected: false,
-            explosionForce: 0,
-            spinBoost: 0,
-            rippleForce: 0
-        };
-        
-        scene.add(bar);
-        visualizationObjects.push(bar);
-    }
-}
-
-function createBarsVisualization() {
-    clearVisualization();
-    const numBars = 64;
-    const spacing = 1.2;
-    const startX = -(numBars * spacing) / 2;
-    const baseHue = currentKeyColor.h;
-    
-    for (let i = 0; i < numBars; i++) {
-        const randomWidth = 0.8 + Math.random() * 0.4;
-        const randomDepth = 0.8 + Math.random() * 0.4;
-        const geometry = new THREE.BoxGeometry(randomWidth, 1, randomDepth);
-        const hueOffset = (i / numBars) * 120 - 60;
-        const hue = Math.round((baseHue + hueOffset + 360) % 360);
-        
-        const material = new THREE.MeshPhongMaterial({
-            color: new THREE.Color(`hsl(${hue}, 100%, 50%)`),
-            emissive: new THREE.Color(`hsl(${hue}, 100%, 30%)`),
-            shininess: 80 + Math.random() * 40,
-            transparent: true,
-            opacity: 0.85 + Math.random() * 0.15
-        });
-        const bar = new THREE.Mesh(geometry, material);
-        
-        bar.position.x = startX + i * spacing;
-        bar.position.y = 0;
-        bar.userData = { 
-            targetScale: 1, 
-            pulsePhase: i * 0.1 + Math.random() * 0.5,
-            baseX: startX + i * spacing,
-            velocity: 0,
-            rotationVelocity: 0,
-            tiltX: 0,
-            tiltZ: 0,
-            index: i,
-            randomBounce: 0.7 + Math.random() * 0.6,
-            randomSpin: 0.5 + Math.random() * 1.0,
-            randomWave: Math.random() * Math.PI * 2,
-            isSelected: false,
-            explosionForce: 0,
-            spinBoost: 0,
-            rippleForce: 0
-        };
-        
-        scene.add(bar);
-        visualizationObjects.push(bar);
-    }
-}
-
-function createSphereVisualization() {
-    clearVisualization();
-    const numSpheres = 100;
-    const radius = 25;
-    const baseHue = currentKeyColor.h;
-    
-    for (let i = 0; i < numSpheres; i++) {
-        const randomSize = 0.3 + Math.random() * 0.4;
-        const geometry = new THREE.SphereGeometry(randomSize, 16, 16);
-        const hueOffset = (i / numSpheres) * 120 - 60;
-        const hue = Math.round((baseHue + hueOffset + 360) % 360);
-        
-        const material = new THREE.MeshPhongMaterial({
-            color: new THREE.Color(`hsl(${hue}, 100%, 50%)`),
-            emissive: new THREE.Color(`hsl(${hue}, 100%, 30%)`),
-            shininess: 50 + Math.random() * 100,
-            transparent: true,
-            opacity: 0.7 + Math.random() * 0.3
-        });
-        const sphere = new THREE.Mesh(geometry, material);
-        
-        const phi = Math.acos(1 - 2 * (i + 0.5) / numSpheres);
-        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-        
-        const radiusVariation = radius * (0.9 + Math.random() * 0.2);
-        sphere.position.x = Math.cos(theta) * Math.sin(phi) * radiusVariation;
-        sphere.position.y = Math.sin(theta) * Math.sin(phi) * radiusVariation;
-        sphere.position.z = Math.cos(phi) * radiusVariation;
-        
-        sphere.userData = { 
-            baseX: sphere.position.x,
-            baseY: sphere.position.y,
-            baseZ: sphere.position.z,
-            targetScale: 0.5,
-            pulseSpeed: 0.015 + Math.random() * 0.04,
-            rotationSpeed: (Math.random() - 0.5) * 0.08,
-            velocity: 0,
-            index: i,
-            randomFloat: Math.random() * Math.PI * 2,
-            randomOrbit: (Math.random() - 0.5) * 0.02,
-            randomGlow: 0.5 + Math.random() * 0.5,
-            isSelected: false,
-            explosionForce: 0,
-            spinBoost: 0,
-            rippleForce: 0
-        };
-        
-        scene.add(sphere);
-        visualizationObjects.push(sphere);
-    }
-}
-
 // Tab capture button handlers
 if (captureTabAudio1) {
     captureTabAudio1.addEventListener('click', () => captureTabAudio(1));
@@ -4420,16 +3779,6 @@ async function replaceDeckFile(number, file) {
     sidechainToggle.disabled = sidechainDirectionBtn.disabled = recordBtn.disabled = false;
     checkDualTrackButtonsState();
     updateVocoderAutotuneVisibility();
-    if (!scene && window.THREE) {
-        try {
-            initThreeJS();
-            initOscilloscope();
-            createCircleVisualization();
-            placeholder?.classList.add('hidden');
-        } catch (error) {
-            console.warn('Visualization unavailable; deck audio still loaded.', error);
-        }
-    }
     performanceMonitor?.deckLoaded(started, decoded);
 }
 
@@ -8586,32 +7935,6 @@ resetColor2.addEventListener('click', () => {
     }
 });
 
-// Mode buttons
-modeCircleBtn.addEventListener('click', () => {
-    currentMode = 'circle';
-    createCircleVisualization();
-    updateModeButtons();
-});
-
-modeBarsBtn.addEventListener('click', () => {
-    currentMode = 'bars';
-    createBarsVisualization();
-    updateModeButtons();
-});
-
-modeSphereBtn.addEventListener('click', () => {
-    currentMode = 'sphere';
-    createSphereVisualization();
-    updateModeButtons();
-});
-
-function updateModeButtons() {
-    [modeCircleBtn, modeBarsBtn, modeSphereBtn].forEach(btn => btn.classList.remove('active'));
-    if (currentMode === 'circle') modeCircleBtn.classList.add('active');
-    if (currentMode === 'bars') modeBarsBtn.classList.add('active');
-    if (currentMode === 'sphere') modeSphereBtn.classList.add('active');
-}
-
 // ── F-019: VU Metering + Master Limiter ──────────────────────────
 function initMasterLimiter() {
     limiterNode = audioContext.createDynamicsCompressor();
@@ -8739,299 +8062,15 @@ function updateVUMeters() {
 }
 // ── end F-019 ────────────────────────────────────────────────────
 
-// Animation function (reused from original but uses merged audio)
+// Metering stays active independently of scope visibility.
 function animate() {
     animationId = requestAnimationFrame(animate);
     
-    if (analyser && dataArray) {
-        analyser.getByteFrequencyData(dataArray);
+    if (analyser) {
         updateVUMeters();
         const tick = spectrumTick(audioContext);
         spectrum1.update(tick, source1, playbackController1?.gainNode);
         spectrum2.update(tick, source2, playbackController2?.gainNode);
-
-        const bassSum = dataArray.slice(0, 8).reduce((a, b) => a + b, 0) / 8;
-        const trebleSum = dataArray.slice(dataArray.length - 16).reduce((a, b) => a + b, 0) / 16;
-        bassLevel = bassSum / 255;
-        trebleLevel = trebleSum / 255;
-        
-        detectMusicalKey();
-    }
-
-    if (!visualizerVisible) return;
-    if (analyser && dataArray) {
-        if (currentMode === 'circle') {
-            visualizationObjects.forEach((bar, i) => {
-                const dataIndex = Math.min(
-                    Math.floor((i / visualizationObjects.length) * (bufferLength - 1)),
-                    bufferLength - 1
-                );
-                const audioValue = dataArray[dataIndex] || dataArray[i % bufferLength] || 0;
-                const scale = (audioValue / 255) * 15 * bar.userData.randomAmplitude + 1;
-                bar.userData.targetScale = scale;
-                
-                bar.userData.velocity += (bar.userData.targetScale - bar.scale.y) * (0.2 * bar.userData.randomSpeed);
-                bar.userData.velocity *= 0.85;
-                bar.scale.y += bar.userData.velocity;
-                bar.position.y = (bar.scale.y - 1) * 0.5;
-                
-                const radiusOffset = bassLevel * 8 * bar.userData.randomAmplitude;
-                const currentRadius = 1 + radiusOffset / 20;
-                bar.position.x = bar.userData.baseX * currentRadius;
-                bar.position.z = bar.userData.baseZ * currentRadius;
-                
-                const wave1 = Math.sin(Date.now() * 0.003 * bar.userData.randomSpeed + i * 0.1 + bar.userData.randomPhase) * trebleLevel * 3 * bar.userData.randomAmplitude;
-                const wave2 = Math.cos(Date.now() * 0.005 * bar.userData.randomSpeed + i * 0.15 + bar.userData.randomPhase) * bassLevel * 2;
-                const wave3 = Math.sin(Date.now() * 0.004 + bar.userData.randomPhase) * (audioValue / 255) * 2;
-                bar.position.y += wave1 + wave2 + wave3;
-                
-                const twist = Math.sin(Date.now() * 0.002 + i * 0.05 + bar.userData.randomPhase) * bassLevel * 0.3 * bar.userData.randomAmplitude;
-                bar.rotation.z = twist;
-                
-                bar.userData.rotationSpeed += (audioValue / 255) * 0.05 * bar.userData.randomSpeed;
-                bar.userData.rotationSpeed *= 0.95;
-                bar.rotation.x += bar.userData.rotationSpeed;
-                
-                const widthScale = 1 + (audioValue / 255) * 0.5 * bar.userData.randomAmplitude;
-                bar.scale.x = widthScale;
-                bar.scale.z = widthScale;
-                
-                // Dynamic color based on bar height
-                const normalizedHeight = Math.min(1, bar.scale.y / 15); // Normalize to 0-1
-                let hue, saturation, lightness;
-                
-                if (normalizedHeight < 0.2) {
-                    // Very small: Deep blue
-                    hue = 240;
-                    saturation = 80;
-                    lightness = 30 + normalizedHeight * 100; // 30-50%
-                } else if (normalizedHeight < 0.4) {
-                    // Small-Medium: Blue to Cyan
-                    const t = (normalizedHeight - 0.2) / 0.2;
-                    hue = 240 - t * 60; // 240 (blue) to 180 (cyan)
-                    saturation = 80 + t * 20; // 80-100%
-                    lightness = 50 + t * 10; // 50-60%
-                } else if (normalizedHeight < 0.6) {
-                    // Medium: Cyan to Green
-                    const t = (normalizedHeight - 0.4) / 0.2;
-                    hue = 180 - t * 60; // 180 (cyan) to 120 (green)
-                    saturation = 100;
-                    lightness = 60 + t * 10; // 60-70%
-                } else if (normalizedHeight < 0.8) {
-                    // Medium-Large: Green to Yellow
-                    const t = (normalizedHeight - 0.6) / 0.2;
-                    hue = 120 - t * 60; // 120 (green) to 60 (yellow)
-                    saturation = 100;
-                    lightness = 70 + t * 10; // 70-80%
-                } else {
-                    // Large: Yellow to Red
-                    const t = (normalizedHeight - 0.8) / 0.2;
-                    hue = 60 - t * 60; // 60 (yellow) to 0 (red)
-                    saturation = 100;
-                    lightness = 80 + t * 10; // 80-90%
-                }
-                
-                // Apply color with smooth transition
-                // Round and clamp HSL values to avoid THREE.js parsing errors
-                const roundedHue = Math.round(hue) % 360;
-                const roundedSat = Math.round(Math.max(0, Math.min(100, saturation)));
-                const roundedLight = Math.round(Math.max(0, Math.min(100, lightness)));
-                const targetColor = new THREE.Color(`hsl(${roundedHue}, ${roundedSat}%, ${roundedLight}%)`);
-                bar.material.color.lerp(targetColor, 0.15); // Smooth color transition
-                bar.material.emissive.copy(bar.material.color).multiplyScalar(0.3);
-                
-                bar.material.opacity = 0.7 + (audioValue / 255) * 0.3 + Math.sin(Date.now() * 0.002 + bar.userData.randomPhase) * 0.1;
-                
-                if (bar.userData.explosionForce > 0) {
-                    const timeSinceExplosion = (Date.now() - bar.userData.explosionTime) / 1000;
-                    const explosionScale = Math.max(0, bar.userData.explosionForce * (1 - timeSinceExplosion));
-                    bar.scale.y *= (1 + explosionScale * 2);
-                    bar.scale.x *= (1 + explosionScale);
-                    bar.scale.z *= (1 + explosionScale);
-                    bar.userData.rotationSpeed += bar.userData.spinBoost;
-                    bar.userData.spinBoost *= 0.95;
-                    bar.userData.explosionForce *= 0.9;
-                }
-                
-                if (bar.userData.rippleForce > 0) {
-                    bar.scale.y *= (1 + bar.userData.rippleForce);
-                    bar.userData.rippleForce *= 0.9;
-                }
-                
-                if (bar.userData.isSelected) {
-                    bar.material.opacity = 1.0;
-                    const glowPulse = Math.sin(Date.now() * 0.01) * 0.5 + 0.5;
-                    bar.material.emissiveIntensity = 1 + glowPulse;
-                }
-            });
-            
-            if (scene) {
-                scene.rotation.y += 0.002 + bassLevel * 0.005 + Math.sin(Date.now() * 0.001) * 0.001;
-                scene.rotation.z = Math.sin(Date.now() * 0.001) * trebleLevel * 0.03;
-                scene.rotation.x = Math.cos(Date.now() * 0.0008) * bassLevel * 0.02;
-            }
-            
-        } else if (currentMode === 'bars') {
-            visualizationObjects.forEach((bar, i) => {
-                const audioValue = dataArray[i * 2] || 0;
-                const scale = (audioValue / 255) * 20 * bar.userData.randomBounce + 1;
-                bar.userData.targetScale = scale;
-                
-                bar.userData.velocity += (bar.userData.targetScale - bar.scale.y) * (0.25 * bar.userData.randomBounce);
-                bar.userData.velocity *= 0.8;
-                bar.scale.y += bar.userData.velocity;
-                bar.position.y = (bar.scale.y - 1) * 0.5;
-                
-                const pulse = Math.sin(Date.now() * 0.005 + bar.userData.pulsePhase) * bassLevel * 1.5 * bar.userData.randomBounce;
-                bar.scale.x = 1 + pulse + (audioValue / 255) * 0.8;
-                bar.scale.z = 1 + pulse + (audioValue / 255) * 0.8;
-                
-                const waveX = Math.sin(Date.now() * 0.004 + i * 0.2 + bar.userData.randomWave) * bassLevel * 5 * bar.userData.randomBounce;
-                bar.position.x = bar.userData.baseX + waveX;
-                
-                const jump = Math.abs(Math.sin(Date.now() * 0.006 + i * 0.15 + bar.userData.randomWave)) * trebleLevel * 4 * bar.userData.randomBounce;
-                bar.position.y += jump;
-                
-                const waveZ = Math.cos(Date.now() * 0.003 + i * 0.25 + bar.userData.randomWave) * trebleLevel * 2;
-                bar.position.z = waveZ;
-                
-                bar.userData.tiltX += ((audioValue / 255) * 0.5 * bar.userData.randomBounce - bar.userData.tiltX) * 0.2;
-                bar.userData.tiltZ += (Math.sin(Date.now() * 0.003 + i * 0.1) * bassLevel * 0.5 - bar.userData.tiltZ) * 0.2;
-                bar.rotation.x = bar.userData.tiltX;
-                bar.rotation.z = bar.userData.tiltZ;
-                
-                bar.userData.rotationVelocity += (audioValue / 255) * 0.08 * bar.userData.randomSpin;
-                bar.userData.rotationVelocity *= 0.92;
-                bar.rotation.y += bar.userData.rotationVelocity + trebleLevel * 0.05 * bar.userData.randomSpin;
-                
-                bar.material.opacity = 0.75 + (audioValue / 255) * 0.25 + Math.sin(Date.now() * 0.003 + bar.userData.randomWave) * 0.1;
-                
-                if (bar.userData.explosionForce > 0) {
-                    const timeSinceExplosion = (Date.now() - bar.userData.explosionTime) / 1000;
-                    const explosionScale = Math.max(0, bar.userData.explosionForce * (1 - timeSinceExplosion));
-                    bar.scale.y *= (1 + explosionScale * 3);
-                    bar.scale.x *= (1 + explosionScale * 0.5);
-                    bar.scale.z *= (1 + explosionScale * 0.5);
-                    bar.position.y += explosionScale * 10;
-                    bar.userData.rotationVelocity += bar.userData.spinBoost;
-                    bar.userData.spinBoost *= 0.95;
-                    bar.userData.explosionForce *= 0.9;
-                }
-                
-                if (bar.userData.rippleForce > 0) {
-                    bar.scale.y *= (1 + bar.userData.rippleForce * 2);
-                    bar.position.y += bar.userData.rippleForce * 3;
-                    bar.userData.rippleForce *= 0.9;
-                }
-                
-                if (bar.userData.isSelected) {
-                    bar.material.opacity = 1.0;
-                    const glowPulse = Math.sin(Date.now() * 0.01) * 0.5 + 0.5;
-                    bar.material.emissiveIntensity = 1 + glowPulse;
-                }
-            });
-            
-            scene.rotation.y += 0.001 + bassLevel * 0.004 + Math.sin(Date.now() * 0.0005) * 0.001;
-            scene.rotation.x = Math.sin(Date.now() * 0.002) * 0.05 + trebleLevel * 0.03 + Math.cos(Date.now() * 0.0007) * 0.02;
-            scene.rotation.z = Math.cos(Date.now() * 0.0015) * 0.04 + bassLevel * 0.02;
-            
-        } else if (currentMode === 'sphere') {
-            visualizationObjects.forEach((sphere, i) => {
-                const dataIndex = Math.floor((i / visualizationObjects.length) * bufferLength);
-                const audioValue = dataArray[dataIndex] || 0;
-                const scale = (audioValue / 255) * 3 * sphere.userData.randomGlow + 0.5;
-                sphere.userData.targetScale = scale;
-                
-                sphere.userData.velocity += (sphere.userData.targetScale - sphere.scale.x) * 0.3;
-                sphere.userData.velocity *= 0.85;
-                const newScale = sphere.scale.x + sphere.userData.velocity;
-                sphere.scale.set(newScale, newScale, newScale);
-                
-                const pulseAmount = 1 + bassLevel * 0.5 * sphere.userData.randomGlow + (audioValue / 255) * 0.3;
-                sphere.position.x = sphere.userData.baseX * pulseAmount;
-                sphere.position.y = sphere.userData.baseY * pulseAmount;
-                sphere.position.z = sphere.userData.baseZ * pulseAmount;
-                
-                const float1 = Math.sin(Date.now() * sphere.userData.pulseSpeed + sphere.userData.randomFloat) * trebleLevel * 4 * sphere.userData.randomGlow;
-                const float2 = Math.cos(Date.now() * sphere.userData.pulseSpeed * 0.7 + sphere.userData.randomFloat) * trebleLevel * 3;
-                const float3 = Math.sin(Date.now() * sphere.userData.pulseSpeed * 1.3 + sphere.userData.randomFloat) * bassLevel * 3;
-                const float4 = Math.cos(Date.now() * sphere.userData.pulseSpeed * 0.5 + sphere.userData.randomFloat) * (audioValue / 255) * 2;
-                
-                sphere.position.x += float1 + float4;
-                sphere.position.y += float2 + float4 * 0.7;
-                sphere.position.z += float3 + float4 * 0.5;
-                
-                const orbitAngle = Date.now() * sphere.userData.randomOrbit;
-                sphere.position.x += Math.cos(orbitAngle) * bassLevel * 3;
-                sphere.position.z += Math.sin(orbitAngle) * bassLevel * 3;
-                
-                sphere.rotation.x += sphere.userData.rotationSpeed * (1 + trebleLevel) * sphere.userData.randomGlow;
-                sphere.rotation.y += sphere.userData.rotationSpeed * 0.7 * (1 + bassLevel);
-                sphere.rotation.z += sphere.userData.rotationSpeed * 0.5;
-                
-                const wobble = Math.sin(Date.now() * 0.004 + i * 0.2 + sphere.userData.randomFloat) * bassLevel * 0.3 * sphere.userData.randomGlow;
-                sphere.rotation.x += wobble;
-                
-                sphere.material.opacity = 0.5 + (audioValue / 255) * 0.4 * sphere.userData.randomGlow + Math.sin(Date.now() * sphere.userData.pulseSpeed) * 0.2;
-                
-                const glowIntensity = (audioValue / 255) * sphere.userData.randomGlow;
-                sphere.material.emissiveIntensity = 0.3 + glowIntensity * 0.7;
-                
-                if (sphere.userData.explosionForce > 0) {
-                    const timeSinceExplosion = (Date.now() - sphere.userData.explosionTime) / 1000;
-                    const explosionScale = Math.max(0, sphere.userData.explosionForce * (1 - timeSinceExplosion * 0.7));
-                    const currentScale = sphere.scale.x * (1 + explosionScale * 2);
-                    sphere.scale.set(currentScale, currentScale, currentScale);
-                    sphere.userData.rotationSpeed += sphere.userData.spinBoost;
-                    sphere.userData.spinBoost *= 0.95;
-                    sphere.userData.explosionForce *= 0.92;
-                    
-                    const pushAmount = 1 + explosionScale;
-                    sphere.position.x = sphere.userData.baseX * pulseAmount * pushAmount;
-                    sphere.position.y = sphere.userData.baseY * pulseAmount * pushAmount;
-                    sphere.position.z = sphere.userData.baseZ * pulseAmount * pushAmount;
-                }
-                
-                if (sphere.userData.rippleForce > 0) {
-                    const rippleScale = sphere.scale.x * (1 + sphere.userData.rippleForce);
-                    sphere.scale.set(rippleScale, rippleScale, rippleScale);
-                    sphere.userData.rippleForce *= 0.92;
-                }
-                
-                if (sphere.userData.isSelected) {
-                    sphere.material.opacity = 1.0;
-                    const glowPulse = Math.sin(Date.now() * 0.01) * 0.5 + 0.5;
-                    sphere.material.emissiveIntensity = 2 + glowPulse * 2;
-                }
-            });
-            
-            scene.rotation.x += 0.001 + trebleLevel * 0.002 + Math.sin(Date.now() * 0.0006) * 0.001;
-            scene.rotation.y += 0.001 + bassLevel * 0.003 + Math.cos(Date.now() * 0.0004) * 0.001;
-            scene.rotation.z = Math.sin(Date.now() * 0.002) * bassLevel * 0.05 + Math.cos(Date.now() * 0.0008) * trebleLevel * 0.03;
-        }
-        
-        // Update particles
-        if (particleSystem) {
-            particleSystem.rotation.y += 0.0005;
-            particleSystem.rotation.x += 0.0002;
-            
-            const positions = particleSystem.geometry.attributes.position.array;
-            for (let i = 0; i < positions.length; i += 3) {
-                positions[i + 1] += Math.sin(Date.now() * 0.001 + i) * 0.01 * bassLevel;
-            }
-            particleSystem.geometry.attributes.position.needsUpdate = true;
-        }
-    }
-    
-    // Smooth camera movement
-    if (camera && scene) {
-        camera.position.x += (cameraRotation.y - camera.position.x) * 0.05;
-        camera.position.y = 10 + cameraRotation.x * 10;
-        camera.lookAt(scene.position);
-    }
-    
-    if (renderer && scene && camera) {
-        renderer.render(scene, camera);
     }
 }
 
@@ -9040,9 +8079,26 @@ function draw() {
     animate();
 }
 
-// Initialize oscilloscope on page load
+import { createScope } from './modules/scope.js';
+
+const mainScope = createScope({
+    source: name => {
+        switch (name) {
+            case 'Deck 1': return finalMix1;
+            case 'Deck 2': return finalMix2;
+            case 'Sequencer': return sequencer?.getRoutingGain();
+            case 'Mic': return micState?.micStream?.active ? micState.micGain : null;
+            default: return limiterNode;
+        }
+    },
+    masterStream: () => recordingDestination?.stream,
+    metadata: () => [fileName1, fileName2].map((file, i) => {
+        const bpm = liveBPM(i + 1);
+        return `${i + 1} · ${file.textContent}${bpm ? ` / ${bpm.toFixed(1)} BPM` : ''}`;
+    })
+});
+
 document.addEventListener('DOMContentLoaded', () => {
-    initOscilloscope();
     setupRecordedAudioConnection();
 
     // Pattern Deck play controls — initAudioContext first so the deck works
@@ -9203,13 +8259,6 @@ function setupRecordedAudioConnection() {
             audioContext.resume();
         }
         
-        // Create oscilloscope analyser if it doesn't exist
-        if (!oscilloscopeAnalyser) {
-            oscilloscopeAnalyser = audioContext.createAnalyser();
-            oscilloscopeAnalyser.fftSize = 2048;
-            oscilloscopeAnalyser.smoothingTimeConstant = 0.3;
-        }
-        
         // Create media element source for recorded audio if it doesn't exist
         if (!recordedAudioSource) {
             try {
@@ -9224,14 +8273,11 @@ function setupRecordedAudioConnection() {
             }
         }
         
-        // Connect to oscilloscope analyser and destination
+        // The master scope already monitors the mixer output.
         if (recordedAudioSource) {
             try {
                 // Disconnect any existing connections first
                 recordedAudioSource.disconnect();
-                
-                // Connect to oscilloscope analyser for visualization
-                recordedAudioSource.connect(oscilloscopeAnalyser);
                 
                 // Route through merger for master output
                 if (merger) {
@@ -9246,17 +8292,6 @@ function setupRecordedAudioConnection() {
                 console.error('Error connecting recorded audio:', err);
             }
         }
-    });
-    
-    // When recorded audio stops, reconnect oscilloscope to the merger (main tracks)
-    recordedAudio.addEventListener('pause', () => {
-        connectOscilloscopeToMerger();
-        console.log('Recorded audio paused - oscilloscope reconnected to tracks');
-    });
-    
-    recordedAudio.addEventListener('ended', () => {
-        connectOscilloscopeToMerger();
-        console.log('Recorded audio ended - oscilloscope reconnected to tracks');
     });
 }
 
@@ -9308,7 +8343,7 @@ performanceMonitor?.mount(() => ({
 }));
 const applicationAudioScope = audioGraphLifecycle.scope('application');
 applicationAudioScope.addCleanup(() => {
-    visualizerObserver?.disconnect();
+    mainScope.destroy();
     spectrum1.destroy();
     spectrum2.destroy();
     performanceMonitor?.destroy();
@@ -9335,7 +8370,7 @@ applicationAudioScope.addCleanup(() => {
             try { recorder.stop(); } catch (_) { /* already stopped */ }
         }
     }
-    for (const id of [animationId, oscilloscopeAnimationId, recordingAnimationId, micRecordingAnimationId]) {
+    for (const id of [animationId, recordingAnimationId, micRecordingAnimationId]) {
         if (id !== null && id !== undefined) cancelAnimationFrame(id);
     }
     for (const id of [recordingInterval, micRecordingInterval]) {

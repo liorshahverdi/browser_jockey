@@ -79,10 +79,10 @@ pannerMaster (custom Panner: GainNode.input → StereoPannerNode → GainNode.ou
                 ├──► recordingDestination (MediaStreamDestination) ──► MediaRecorder      [RECORDING]
                 └──► recordingAnalyser (AnalyserNode, fftSize=2048)                       [RECORDING VIZ]
 
-merger ──► oscilloscopeAnalyser (AnalyserNode)                                            [OSCILLOSCOPE VIZ]
+limiterNode ──► stereo tap ──► splitter ──► L/R analysers (Master scope, no outputs)
 ```
 
-**Key:** `merger` is also tapped by `oscilloscopeAnalyser` for the oscilloscope display. Recording captures from `limiterNode` after `gainMaster`, so it includes reverb/delay/EQ applied at the master bus.
+**Key:** Master scope and recording both capture from `limiterNode` after `gainMaster`. Other scope sources tap deck final mixes, sequencer routing gain or active mic gain without changing routing. Video exports combine the canvas with a clone of the master recording audio track, regardless of the displayed source.
 
 ---
 
@@ -324,7 +324,7 @@ Loading one exported WAV into Track 1/2 still uses ordinary deck playback. The g
 | `analyser` (fftSize=512) | `limiterNode` | Master visualization, diagnostics and speaker feed |
 | `masterMeterAnalyser` | `limiterNode` | Master VU |
 | `recordingAnalyser` (fftSize=2048) | `limiterNode` | Recording level meter |
-| `oscilloscopeAnalyser` | `merger` | Oscilloscope waveform |
+| `ScopeSignal.channels` | Selected stereo source via splitter | Oscilloscope traces and band energy |
 | `micAnalyser` (fftSize=2048) | `micGain` | Mic waveform |
 | `autotuneAnalyser` (fftSize=4096) | `finalMix1/2` or `micGain` | Pitch detection |
 

@@ -211,7 +211,7 @@ Key runtime routing facts reflected in the diagram:
 - `merger` is a plain `GainNode` used as a stereo summing bus, not a `ChannelMergerNode`.
 - `connectEffectsChain()` routes track and tab-capture sources through gain → pan → optional timestretch → optional Tone.js pitch shift → EQ → filter → reverb → delay → final mix.
 - Microphone, sampler, sequencer, Pattern Deck, and Lo-fi Station can feed the same `merger` bus.
-- Master recording taps `gainMaster` after master effects, while the oscilloscope taps `merger` before master effects.
+- Master recording and the scope's Master source both tap `limiterNode` after master effects. `scope-signal.js` creates analysis-only stereo branches; `scope.js` owns their selection and lifecycle.
 - Auto-tune and vocoder are optional inserts that reconnect source/final-mix nodes through their own dry/wet or band-bank output before returning to `merger`.
 
 ---
@@ -255,7 +255,7 @@ These features could be extracted into modules next (optional):
 2. ✅ **vocoder.js** - Vocoder effect (COMPLETED)
 3. ✅ **autotune.js** - Pitch correction (COMPLETED)
 4. **deck-controller.js** - Shared Track 1/Track 2 source, playback, effects, and lifecycle ownership
-5. **visualization.js** - Three.js visualization logic
+5. **scope.js** - Scope controls, with `scope-renderer.js`, `scope-bloom.js` and `scope-export.js` for drawing and capture
 6. **export.js** - Audio export functionality (stems, loops)
 7. **ui-controls.js** - UI interaction helpers
 

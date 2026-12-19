@@ -6,21 +6,20 @@ function tone(hz) {
     return {name:`${hz}.wav`, mimeType:'audio/wav', buffer:Buffer.from(encodeFloatWav([samples,samples]))};
 }
 
-test('3D frames pause offscreen and resume when the visualizer returns', async ({page}) => {
+test('scope frames pause offscreen and resume when the visualizer returns', async ({page}) => {
     await page.addInitScript(() => {
         window.framesDrawn = 0;
-        for (const gl of [WebGLRenderingContext, WebGL2RenderingContext]) {
-            const clear = gl.prototype.clear;
-            gl.prototype.clear = function(mask) {
-                if (this.canvas.parentElement?.id === 'visualizer-container') window.framesDrawn++;
-                return clear.call(this, mask);
-            };
-        }
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+            if (this.canvas.id === 'oscilloscope') window.framesDrawn++;
+            return draw.apply(this, args);
+        };
     });
     await page.goto('/browser_jockey/');
     await page.locator('#audioFile1').setInputFiles(tone(440));
     await page.click('#playBtn1');
-    const visualizer = page.locator('#visualizer-container canvas');
+    await expect(page.locator('#visualizer-container')).toHaveCount(0);
+    const visualizer = page.locator('#oscilloscope');
     await visualizer.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => window.framesDrawn > 2);
     await page.locator('#libraryToggle').scrollIntoViewIfNeeded();

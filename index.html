@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="app/static/css/style.css?v=5">
+    <link rel="stylesheet" href="app/static/css/style.css?v=6">
     <link rel="stylesheet" href="app/static/css/stem-preparation.css">
     <link rel="stylesheet" href="app/static/css/track-library.css">
     <link rel="stylesheet" href="app/static/css/workstation.css">
@@ -52,7 +52,6 @@
         .upload-btn { width: 100%; text-align: center; box-sizing: border-box; }
     }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.0/lame.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tone@15.0.4/build/Tone.js"></script>
 </head>
@@ -1708,33 +1707,9 @@
         </div>
         
         <div class="visualization-wrapper">
-            <div id="visualizer-container" class="visualizer-container">
-                <div class="visualization-mode">
-                    <label>Mode:</label>
-                    <button id="modeCircle" class="mode-btn active">🔵 Circle</button>
-                    <button id="modeBars" class="mode-btn">📊 Bars</button>
-                    <button id="modeSphere" class="mode-btn">🌐 Sphere</button>
-                </div>
-                
-                <div id="placeholder" class="placeholder">
-                    <p>Upload audio files to get started</p>
-                    <p style="font-size: 0.9rem; margin-top: 10px;">Upload two tracks to mix them together!</p>
-                    <p style="font-size: 0.8rem; margin-top: 15px; color: rgba(255, 255, 255, 0.5);">
-                        Supported formats: MP3, WAV, OGG, M4A, AAC, FLAC*, AIFF*, OPUS, WEBM
-                    </p>
-                    <p style="font-size: 0.7rem; margin-top: 5px; color: rgba(255, 255, 255, 0.4);">
-                        *FLAC/AIFF may not play in Safari. Use Chrome/Firefox for best compatibility.
-                    </p>
-                </div>
-            </div>
-            
-            <div id="oscilloscope-container" class="oscilloscope-container">
-                <div class="oscilloscope-header">
-                    <label>Oscilloscope</label>
-                    <button id="oscilloscopeFullscreenBtn" class="oscilloscope-fullscreen-btn" title="Toggle Fullscreen"><svg class="icon" aria-hidden="true"><use href="app/static/css/controls.svg#fullscreen"/></svg></button>
-                </div>
-                <canvas id="oscilloscope" class="oscilloscope-canvas"></canvas>
-            </div>
+            <section id="oscilloscope-container" class="oscilloscope-container" aria-label="Oscilloscope">
+                <canvas id="oscilloscope" aria-label="Live audio trace"></canvas>
+            </section>
         </div>
         
         <audio id="audioElement1" hidden></audio>
@@ -1746,6 +1721,6 @@
     </footer>
     
     <script type="module" src="app/static/js/modules/activity-indicators.js"></script>
-    <script type="module" src="app/static/js/app.js?v=2"></script>
+    <script type="module" src="app/static/js/app.js?v=3"></script>
 </body>
 </html>

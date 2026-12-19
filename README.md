@@ -8,7 +8,7 @@ A dual-track DJ mixing web application with advanced multi-track sequencer, inde
 
 📖 **[Full Changelog](CHANGELOG.md)** | 🚀 **[Current Release Notes](current-release/README.md)** | 🎯 **[Features](docs/features/)** | 📚 **[User Guides](docs/guides/)** | 🧪 **[Testing Guide](docs/guides/TESTING_GUIDE.md)** | 🏗️ **[Module Architecture](MODULES.md)** | 🔊 **[Audio Signal Flow](AUDIO_GRAPH.md)**
 
-**Current release:** [v3.34.0 — Live DJ workstation](current-release/RELEASE_NOTES_v3.34.0.md). Mix from a session library, compare [live deck spectra](#visual-beatmatching-experimental) and record the master directly to a stereo WAV.
+**Current release:** [v3.35.0 — Performance oscilloscope](current-release/RELEASE_NOTES_v3.35.0.md). Explore seven modes, tilt the 3D tunnel and record the display with master audio.
 
 ## Track library
 
@@ -39,6 +39,7 @@ Inside **Camera Theremin**, choose **Stem control** to map a camera XY region to
 
 ## Recent Updates
 
+- **v3.35.0**: Full-width [performance oscilloscope](#performance-oscilloscope), stereo and dual-deck analysis, 3D tunnel, themes and video export.
 - **v3.34.0**: Searchable track library, pre-fader spectra and bass histories, live BPM, mixer shortcuts, direct-to-disk recording, sequencer recovery, Lo-fi Station, fullscreen oscilloscope and a [required speaker-output gate](AGENTS.md).
 - **v3.33.0**: Strudel Pattern Deck — embedded live-coding environment via `@strudel/repl`; output bridged through master chain via MediaStream; BPM sync (`setcps`), 6 presets, volume slider, sidechain from T1/T2, master routing toggle; lazy-loads on first use — [Release Notes](docs/archive/releases/RELEASE_NOTES_v3.33.0.md)
 - **v3.32.0**: Master Limiter + Per-Track VU Metering + cross-deck hot cues — hard limiter on master bus; three RMS meters (Track 1, Track 2, Master) with peak hold, latching clip indicators, GR readout; `Alt+1`–`8` cross-deck hot cue triggering; hot cues/beat grid/slip now enabled when loading recordings to tracks
@@ -239,17 +240,7 @@ See [CHANGELOG.md](CHANGELOG.md) for complete version history.
   - **NEW**: Records tab capture audio with all effects!
 - 💾 **Deck Export** - Export a full deck or loop region as WAV or MP3. This existing export does not perform AI instrument separation; see the separate experimental stem workflow above.
 - 🎵 **Format Options** - Choose between WAV (lossless) or MP3 (compressed 128kbps) export
-- 📊 **3D Visualization** - Real-time WebGL visualization with Three.js (Circle/Bars/Sphere modes)
-- 〰️ **XY Oscilloscope** - Lissajous mode visualization with Cartesian coordinates
-  - 📐 Centered at (0,0) with clear X/Y axes
-  - 🎨 Dynamic phase-offset plotting for complex patterns
-  - 🌈 Radial gradient colors (magenta→cyan)
-  - ✨ Motion blur trails and glow effects
-  - 🎯 Shows stereo correlation and harmonic relationships
-  - 🎵 Displays live mix OR recorded audio playback
-  - 🔄 Auto-switches between tracks and recordings
-- 🌈 **Dynamic Heat Map Colors** - Circle mode bars change color based on energy (blue→cyan→green→yellow→red)
-- 🎨 **Musical Key Colors** - Visualization colors based on detected key
+- 〰️ **Performance oscilloscope** - Seven modes including a tiltable 3D tunnel, stereo vectorscope and dual-deck overlay. Eight themes, adjustable trails, beat response, fullscreen, PNG and video capture.
 - 🎹 **Keyboard Sampler** - Play tracks/loops/recordings on pentatonic scales using keyboard (Q-I, A-K keys)
   - 🎼 Multiple scales: Pentatonic Major/Minor, Chromatic
   - 🎵 Transposable to any root note (C through B)
@@ -779,53 +770,28 @@ The original browser recorder remains available for short clips and **Play Both 
 - **WAV**: Professional production, mastering, compatibility with all DAWs
 - **MP3**: Sharing online, email, storage optimization
 
-### 3D Visualization
-- **Four Modes**: Circle, Bars, Sphere, XY Oscilloscope
-- **Circle Mode Features**:
-  - **Dynamic Heat Map Colors**: Bars change color based on their height/energy
-    - Blue (0-20%): Low energy, quiet passages
-    - Cyan (20-40%): Building energy
-    - Green (40-60%): Medium energy
-    - Yellow (60-80%): High energy
-    - Red (80-100%): Maximum energy, bass drops
-  - **Smooth Transitions**: Colors blend seamlessly as energy changes
-  - **Emissive Glow**: Bars emit light matching their color
-- **XY Oscilloscope Mode** (Lissajous):
-  - Cartesian coordinate display centered at (0,0)
-  - Dynamic phase-offset plotting for complex stereo patterns
-  - Radial gradient colors (magenta→cyan)
-  - Motion blur trails and glow effects
-  - Shows stereo correlation and harmonic relationships
-- **Musical Key Colors**: Background colors based on detected key (all modes)
-- **Real-time**: Responds to merged audio output with physics-based animations
+### Performance oscilloscope
+
+Below the mixer, choose Master (post-limiter), either deck, Sequencer or an active Mic. Choosing a source changes only the display, not routing.
+
+- **Lissajous** plots the mono sum against a delayed copy. Adjust Phase in samples. **Stereo** plots the actual channel difference horizontally and sum vertically: centered mono is vertical, opposite polarity horizontal.
+- **Dual Deck** overlays Deck 1 in cyan and Deck 2 in magenta with shared scaling, following the crossfader. **Frequency Bands** splits a single source into low, middle and high traces for display only.
+- **Classic** triggers a time-domain sweep at a rising zero crossing. **Radial** wraps samples around a ring. **3D Tunnel** stacks successive rings in depth; drag horizontally to tilt, or adjust tilt and travel in Settings.
+- **Settings** saves changes locally. Save preset keeps one additional snapshot. Paint trails accumulates light until you turn it off or reset the display. Low motion suppresses beat pulses and rotation and slows the tunnel. WebGL bloom is optional, with a Canvas fallback.
+- **Fullscreen** hides controls after three seconds of inactivity. Move the pointer to reveal them. Use M for mode, T for theme, F to freeze the image and Esc to exit. Pop out mirrors the scope; double-click the mirror to fill the second display. Keep the mixer tab visible for smooth animation.
+- **PNG** saves the current canvas, including any enabled track metadata. **Record video** captures the scope with **master audio**, even when viewing another source. Start audio first, then stop the video to download it. Capture format depends on browser support. Video is buffered in memory, so prefer short clips.
 
 **Note**: FLAC files may not play in Safari. For best compatibility across all browsers, use MP3 or WAV formats.
 
 ## Musical Key Detection
 
-The app analyzes each track's audio buffer to detect the musical key, and uses real-time frequency analysis for visualization colors:
-
-**Key → Color Mapping**:
-- **C** → Red
-- **C#** → Orange
-- **D** → Yellow
-- **D#** → Lime
-- **E** → Green
-- **F** → Cyan
-- **F#** → Teal
-- **G** → Blue
-- **G#** → Indigo
-- **A** → Purple
-- **A#** → Magenta
-- **B** → Pink
-
-Each key has its own color, creating a unique visual experience for different songs!
+The app analyzes each track's audio buffer to detect the musical key. Scope colors respond to live frequency energy independently of deck key detection.
 
 ## Technologies Used
 
 - **Production hosting**: Static GitHub Pages artifact
 - **Local development server**: Flask 3.0 (optional)
-- **Frontend**: Three.js r128 for 3D WebGL rendering
+- **Frontend**: Canvas 2D with perspective projection and optional WebGL bloom
 - **Audio**: Web Audio API (AnalyserNode, GainNode, BiquadFilterNode, ConvolverNode, DelayNode, MediaStreamSource, MediaStreamDestination)
 - **Tab Capture**: getDisplayMedia API for screen/tab sharing with audio (Chrome/Edge only)
 - **Microphone**: getUserMedia API for audio input capture
@@ -861,7 +827,8 @@ Each key has its own color, creating a unique visual experience for different so
 
 ## Version History
 
-- **v3.34.0** (Current release) - Live DJ workstation, track library, deck spectra, live BPM and streamed WAV recording
+- **v3.35.0** (Current release) - Performance oscilloscope and audiovisual capture
+- **v3.34.0** - Live DJ workstation, track library, deck spectra, live BPM and streamed WAV recording
 - **v3.33.0** - Strudel Pattern Deck
   - Live Strudel editor with presets, BPM synchronization, volume, sidechain controls, and master routing
   - Lazy-loaded integration routed through the Browser Jockey master chain

@@ -1593,55 +1593,6 @@ h1 {
     cursor: not-allowed;
 }
 
-.visualization-mode {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(10px);
-    padding: 12px 20px;
-    border-radius: 10px;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    z-index: 10;
-}
-
-.visualization-mode label {
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
-}
-
-.mode-btn {
-    background: rgba(255, 255, 255, 0.15);
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    color: white;
-    padding: 8px 16px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.9rem;
-    transition: all 0.2s;
-    font-weight: 600;
-}
-
-.mode-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.25);
-    transform: translateY(-2px);
-}
-
-.mode-btn.active {
-    background: linear-gradient(135deg, #00ffff, #ff00ff);
-    border-color: rgba(255, 255, 255, 0.5);
-    box-shadow: 0 4px 15px rgba(0, 255, 255, 0.3);
-}
-
-.mode-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
 .key-display {
     position: absolute;
     top: 20px;
@@ -3091,148 +3042,6 @@ h1 {
     transform: scale(1.2);
 }
 
-/* Visualization wrapper for side-by-side layout */
-.visualization-wrapper {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 20px;
-    width: 100%;
-}
-
-.visualizer-container,
-#visualizer-container {
-    position: relative;
-    background: rgba(0, 0, 0, 0.5);
-    border-radius: 15px;
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-    min-height: 500px;
-    height: 500px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    cursor: move;
-    transition: box-shadow 0.3s ease;
-}
-
-.visualizer-container:hover,
-#visualizer-container:hover {
-    box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
-}
-
-.visualizer-container canvas,
-#visualizer-container canvas {
-    width: 100% !important;
-    height: 100% !important;
-    display: block;
-    border-radius: 15px;
-}
-
-/* Oscilloscope styles */
-.oscilloscope-container {
-    position: relative;
-    background: rgba(0, 0, 0, 0.5);
-    border-radius: 15px;
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-    min-height: 500px;
-    height: 500px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    transition: box-shadow 0.3s ease;
-}
-
-.oscilloscope-container:hover {
-    box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
-}
-
-.oscilloscope-header {
-    position: relative;
-    padding: 15px;
-    text-align: center;
-    background: rgba(255, 255, 255, 0.05);
-    border-bottom: 2px solid rgba(0, 255, 255, 0.3);
-}
-
-.oscilloscope-header label {
-    font-size: 1.1rem;
-    font-weight: bold;
-    color: rgba(0, 255, 255, 0.9);
-    text-transform: uppercase;
-    letter-spacing: 2px;
-}
-
-.oscilloscope-fullscreen-btn {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: rgba(0, 255, 255, 0.15);
-    border: 1px solid rgba(0, 255, 255, 0.4);
-    color: rgba(0, 255, 255, 0.9);
-    font-size: 1.1rem;
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-
-.oscilloscope-fullscreen-btn:hover {
-    background: rgba(0, 255, 255, 0.3);
-    border-color: rgba(0, 255, 255, 0.7);
-    box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
-}
-
-body.oscilloscope-fullscreen {
-    overflow: hidden;
-}
-
-.oscilloscope-container.fullscreen {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    height: 100vh;
-    min-height: 100vh;
-    z-index: 10000;
-    border-radius: 0;
-    background: rgba(0, 0, 0, 0.95);
-    animation: fullscreenEnter 0.3s ease;
-}
-
-.oscilloscope-container.fullscreen .oscilloscope-fullscreen-btn {
-    background: rgba(0, 255, 255, 0.25);
-    z-index: 2;
-}
-
-.oscilloscope-canvas {
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.7);
-}
-
-.placeholder,
-#placeholder {
-    position: absolute;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 1.2rem;
-    z-index: 1;
-    pointer-events: none;
-}
-
-.placeholder.hidden,
-#placeholder.hidden {
-    display: none;
-}
-
 /* Waveform styles */
 .waveform-container {
     position: relative;
@@ -3962,18 +3771,6 @@ body.oscilloscope-fullscreen {
     z-index: 1;
 }
 
-/* Responsive layout for smaller screens */
-@media (max-width: 1200px) {
-    .visualization-wrapper {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-    
-    .oscilloscope-container:not(.fullscreen) {
-        min-height: 300px;
-        height: 300px;
-    }
-}
 /* Tab Navigation Styles */
 #liveSetIndicator:not([hidden]) {
     position: fixed;
@@ -4097,7 +3894,63 @@ body.oscilloscope-fullscreen {
     min-height: 400px;
 }
 
-/* Hide visualizer and oscilloscope when sequencer is in fullscreen mode */
+/* Main audio display */
+.visualization-wrapper { width: 100%; min-width: 0; margin-top: 18px; }
+.oscilloscope-container {
+    --scope-color: #40eaff;
+    position: relative;
+    color: #c7d4e9;
+    background: #0c101a;
+    border: 1px solid #29394e;
+    border-radius: 14px;
+    overflow: hidden;
+    font: 13px system-ui, sans-serif;
+    accent-color: var(--scope-color);
+}
+.oscilloscope-container [hidden] { display: none; }
+#oscilloscope { display: block; width: 100%; height: clamp(320px, 48vh, 660px); }
+#oscilloscope.tiltable { cursor: grab; touch-action: pan-y; }
+#oscilloscope.tiltable:active { cursor: grabbing; }
+.scope-bar, .scope-actions {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 12px 16px; background: #0c101aeb;
+}
+.scope-bar { border-bottom: 1px solid #26354a; }
+.scope-bar strong, #scopeStatus { color: var(--scope-color); letter-spacing: .1em; text-transform: uppercase; margin-right: auto; }
+.scope-bar strong { font: 700 14px Orbitron, system-ui; }
+.scope-bar label { display: grid; gap: 3px; text-transform: uppercase; letter-spacing: .12em; font-size: 10px; }
+.oscilloscope-container :is(button,select) {
+    background: #161f30; color: #e3edff; border: 1px solid #35465e;
+    border-radius: 7px; padding: 7px 10px; min-height: 36px; font: 500 13px system-ui; cursor: pointer;
+}
+.oscilloscope-container :is(button,select):is(:hover,:focus-visible,[aria-expanded=true]) { border-color: var(--scope-color); color: var(--scope-color); }
+.oscilloscope-container button:disabled { opacity: .55; cursor: not-allowed; }
+#oscilloscopeFullscreenBtn { font-size: 22px; padding: 2px 10px; }
+#scopePanel { padding: 15px; max-height: 42vh; overflow: auto; background: #101624; }
+#scopePanel .scope-actions { background: none; padding: 10px 0; gap: 14px; }
+#scopePanel small { color: #a9b9d4; }
+.scope-ranges { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); gap: 15px; }
+.scope-ranges output { float: right; color: var(--scope-color); font-variant-numeric: tabular-nums; }
+.scope-ranges input { display: block; width: 100%; height: 24px; }
+.scope-footer { border-top: 1px solid #26354a; }
+#scopeStatus { font: 12px monospace; }
+#scopeVideo.capturing { color: #ff9aa8; border-color: #f05a70; }
+body.oscilloscope-fullscreen { overflow: hidden; }
+.oscilloscope-container.fullscreen { position: fixed; inset: 0; z-index: 10000; border: none; border-radius: 0; display: flex; flex-direction: column; }
+.fullscreen #oscilloscope { position: absolute; inset: 0; height: 100%; }
+.fullscreen :is(.scope-bar,.scope-footer,#scopePanel) { position: relative; z-index: 1; }
+.fullscreen .scope-footer { margin-top: auto; }
+.oscilloscope-container.quiet :is(.scope-bar,.scope-footer) { opacity: 0; pointer-events: none; }
+.oscilloscope-container.quiet, .quiet #oscilloscope.tiltable { cursor: none; }
+@media (max-width: 760px) {
+    .scope-bar, .scope-actions { gap: 6px; padding: 9px; }
+    .scope-bar strong, #scopeStatus { flex-basis: 100%; }
+    .scope-bar label { flex: 1 0 102px; }
+    .oscilloscope-container :is(button,select) { padding: 6px; min-height: 40px; }
+    .scope-footer button { flex-grow: 1; }
+}
+
+/* Keep the scope out of the sequencer's fullscreen view. */
 body.sequencer-fullscreen .visualization-wrapper {
     display: none !important;
 }

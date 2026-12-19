@@ -1,6 +1,6 @@
 # Feature Roadmap — Browser Jockey
 
-**Baseline:** [v3.34.0 — Live DJ workstation](current-release/RELEASE_NOTES_v3.34.0.md)
+**Baseline:** [v3.34.0 — Live DJ workstation](docs/archive/releases/RELEASE_NOTES_v3.34.0.md)
 **Roadmap baseline reviewed:** 2026-12-13
 **Experimental stem status updated:** 2026-09-21
 **Architecture:** Static GitHub Pages frontend (optional Flask local server) + Web Audio API + Tone.js + Three.js. The opt-in stem workstream uses Worker-based ONNX preparation inside the main app and on an alternative standalone page; it is not a live deck insert.

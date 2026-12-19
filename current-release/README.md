@@ -1,6 +1,6 @@
 # Current Release Notes
 
-- [v3.34.0 — Live DJ workstation](RELEASE_NOTES_v3.34.0.md) — current release
+- [v3.35.0 — Performance oscilloscope](RELEASE_NOTES_v3.35.0.md) — current release
 - [Unreleased changes](UNRELEASED_STABILIZATION.md)
 - [Experimental stems: linked sequencer groups and guarded deck playback](../docs/guides/STEM_SEPARATION_GUIDE.md) — paused, opt in with `?stems=1`; shared-clock deck controls are experimental; file exports remain restricted and musical transform quality needs validation
 

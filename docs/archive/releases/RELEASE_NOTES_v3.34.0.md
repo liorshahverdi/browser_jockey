@@ -56,11 +56,11 @@ Both decks now have experimental shared-clock preparation/playback controls usin
 
 Still pending: musical transform quality, BPM-sync edge cases, exhaustive routing/selected-mix export parity and broad long-song/device validation. Deck mix settings remain session-only.
 
-See the [user guide](../docs/guides/STEM_SEPARATION_GUIDE.md), [technical evidence](../docs/STEM_SEPARATION_SPIKE.md), and [integration roadmap](../FEATURE_ROADMAP.md#experimental-stem-workstream-paused).
+See the [user guide](../../../docs/guides/STEM_SEPARATION_GUIDE.md), [technical evidence](../../../docs/STEM_SEPARATION_SPIKE.md), and [integration roadmap](../../../FEATURE_ROADMAP.md#experimental-stem-workstream-paused).
 
 ## Verification
 
-[Pages run 49084660947](https://github.com/liorshahverdi/browser_jockey/actions/runs/49084660947) passed the five audio checks and 59 browser tests (six opt-in skips). A separate Chromium run against the deployed URL passed 19 tests without retries: spectrum, tempo, layout, speaker output, live recording and library. These are automated checks, not physical speaker verification or a multi-hour soak. Follow the [listening gate](../AGENTS.md) and [rehearsal guide](../docs/guides/TESTING_GUIDE.md#live-set-rehearsal).
+[Pages run 49084660947](https://github.com/liorshahverdi/browser_jockey/actions/runs/49084660947) passed the five audio checks and 59 browser tests (six opt-in skips). A separate Chromium run against the deployed URL passed 19 tests without retries: spectrum, tempo, layout, speaker output, live recording and library. These are automated checks, not physical speaker verification or a multi-hour soak. Follow the [listening gate](../../../AGENTS.md) and [rehearsal guide](../../../docs/guides/TESTING_GUIDE.md#live-set-rehearsal).
 
 ```bash
 npm run test:audio
@@ -70,6 +70,6 @@ npm audit --audit-level=high
 npm run diagram:signal-flow
 ```
 
-Real-model and large-file stem tests are opt-in; follow the [testing guide](../docs/guides/TESTING_GUIDE.md). Use a free `PAGES_TEST_PORT` if a preview server is already running.
+Real-model and large-file stem tests are opt-in; follow the [testing guide](../../../docs/guides/TESTING_GUIDE.md). Use a free `PAGES_TEST_PORT` if a preview server is already running.
 
-See [`docs/RECOMMENDED_ORDER_OF_WORK.md`](../docs/RECOMMENDED_ORDER_OF_WORK.md) for remaining stabilization phases.
+See [`docs/RECOMMENDED_ORDER_OF_WORK.md`](../../../docs/RECOMMENDED_ORDER_OF_WORK.md) for remaining stabilization phases.

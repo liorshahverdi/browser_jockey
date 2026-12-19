@@ -4,11 +4,18 @@ All notable changes to Browser Jockey are documented here.
 
 ## [Unreleased]
 
-[Changes since v3.34.0](current-release/UNRELEASED_STABILIZATION.md)
+[Changes since v3.35.0](current-release/UNRELEASED_STABILIZATION.md)
+
+## [v3.35.0] — 2026-12-19
+
+[Release notes](current-release/RELEASE_NOTES_v3.35.0.md) · [Tagged build](https://github.com/liorshahverdi/browser_jockey/tree/v3.35.0)
+
+- Replaced the separate Three.js panel with a seven-mode scope, including a tiltable 3D tunnel, stereo vectorscope and dual-deck overlay.
+- Added eight themes, saved settings, optional WebGL bloom, a pop-out monitor, PNG snapshots and master-audio video capture.
 
 ## [v3.34.0] — 2026-12-13
 
-[Release notes](current-release/RELEASE_NOTES_v3.34.0.md) · [Tagged build](https://github.com/liorshahverdi/browser_jockey/tree/v3.34.0)
+[Release notes](docs/archive/releases/RELEASE_NOTES_v3.34.0.md) · [Tagged build](https://github.com/liorshahverdi/browser_jockey/tree/v3.34.0)
 
 ### Added
 - Two reusable decks backed by a searchable, session-only file library with bulk drop, pagination and sampler assignment.
@@ -299,4 +306,4 @@ See [docs/archive/releases/](docs/archive/releases/) for detailed release notes 
 
 ---
 
-**Current release:** v3.34.0 · December 13, 2026
+**Current release:** v3.35.0 · December 19, 2026
